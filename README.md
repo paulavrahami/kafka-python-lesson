@@ -141,3 +141,16 @@ uv run --locked python scripts/kafka_docker.py stop
 <p dir="rtl" align="right">המחברת <a href="Kafka_Python_Step_by_Step_HE.ipynb"><code dir="ltr">Kafka_Python_Step_by_Step_HE.ipynb</code></a> נשמרת <strong>לעיון בגרסה המשולבת הקודמת בלבד</strong>. מסלול הלימוד הוא מחברת 01 ליסודות, ומחברת 02 לזרימה מקומית או מחברת 03 לזרימה דרך Kafka בענן.</p>
 <p dir="rtl" align="right">המעבדה נכתבה בפייתון בהשראת <a href="https://github.com/conduktor/kafka-beginners-course">קורס Kafka למתחילים של Conduktor</a>. מקורות רשמיים והסבר מפורט נמצאים במדריך שתי המחברות.</p>
 </div>
+
+
+<div dir="rtl" lang="he" align="right">
+<h2 dir="rtl" align="right">המשך הקורס — Apache Flink</h2>
+<p dir="rtl" align="right">ב־<a href="flink_workshop/README.md"><strong>סדנת Flink בעברית</strong></a> ממשיכים מ־Kafka לעיבוד זרמים: זמן אירוע, Watermarks, חלונות וספירת עריכות לפי אתר ויקי. הסדנה כוללת שתי מחברות שמריצים ידנית, תא אחר תא, על אותם נתוני הוראה.</p>
+<ul dir="rtl">
+<li><a href="flink_workshop/01_Flink_Docker_HE.ipynb">מחברת Flink מקומית עם Docker</a></li>
+<li><a href="flink_workshop/02_Flink_Confluent_Cloud_HE.ipynb">מחברת Flink עם Confluent Cloud</a></li>
+<li><a href="flink_workshop/slides/Apache_Flink_Lecture_HE.pptx">מצגת PowerPoint</a> | <a href="flink_workshop/slides/Apache_Flink_Lecture_HE.pdf">מצגת PDF</a></li>
+</ul>
+<p dir="rtl" align="right">פתחו את התיקייה <code dir="ltr">flink_workshop</code> כפרויקט נפרד ב־Cursor והפעילו את תוכנית האתחול לפי המדריך. לסדנה סביבת UV משלה; את הגדרות הענן משלימים בקובץ מקומי שאינו עולה ל־GitHub.</p>
+</div>
+
