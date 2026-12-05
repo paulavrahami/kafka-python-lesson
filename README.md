@@ -154,3 +154,15 @@ uv run --locked python scripts/kafka_docker.py stop
 <p dir="rtl" align="right">פתחו את התיקייה <code dir="ltr">flink_workshop</code> כפרויקט נפרד ב־Cursor והפעילו את תוכנית האתחול לפי המדריך. לסדנה סביבת UV משלה; את הגדרות הענן משלימים בקובץ מקומי שאינו עולה ל־GitHub.</p>
 </div>
 
+<div dir="rtl" lang="he" align="right">
+<h2 dir="rtl" align="right">המשך הקורס — Apache Iceberg ופורמטי קבצים</h2>
+<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת ארבע מחברות עם הסברים, קוד, תרגילים ופלטי הבדיקות המקומיות.</p>
+<ul dir="rtl">
+<li><a href="iceberg_workshop/01_file_formats_HE.ipynb">1. פורמטי קבצים: CSV, JSON, JSONL, Avro, Parquet ו־ORC</a></li>
+<li><a href="iceberg_workshop/02_local_kafka_flink_iceberg_HE.ipynb">2. Kafka ו־Flink אל Iceberg בסביבת Docker מקומית</a></li>
+<li><a href="iceberg_workshop/03_confluent_kafka_flink_iceberg_HE.ipynb">3. Kafka ו־Flink ב־Confluent Cloud, עם Tableflow ו־Iceberg</a></li>
+<li><a href="iceberg_workshop/04_advanced_iceberg_HE.ipynb">4. פעולות מתקדמות: Partitioning, שינוי חלוקה וסכמה, Time Travel ותחזוקה</a></li>
+</ul>
+<p dir="rtl" align="right">פתחו את <code dir="ltr">iceberg_workshop</code> כפרויקט ב־Cursor והכינו בתוכה סביבת Python 3.13.12 לפי <a href="iceberg_workshop/README_HE.md">המדריך המלא</a>. מחברות 1 ו־4 פועלות מקומית; הפעלת המסלולים החיים במחברות 2 ו־3 דורשת Docker או חשבון Confluent בהתאם להנחיות. בחבילה נבדקו הפעולות המקומיות; הרצת Docker מקצה לקצה והרצת Confluent Cloud לא בוצעו בעת הכנת סדנת Iceberg.</p>
+</div>
+

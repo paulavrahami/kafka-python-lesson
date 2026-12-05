@@ -1,0 +1,11 @@
+{
+  "notebook": "02_local_kafka_flink_iceberg_HE.ipynb",
+  "status": "PASS",
+  "seconds": 0.6,
+  "code_cells": 17,
+  "executed_cells": 17,
+  "python": "3.13.12",
+  "method": "Sequential in-process IPython execution",
+  "jupyter_transport": "Not tested: this host disallows socket binding",
+  "external_services": "Docker and Confluent Cloud not executed"
+}

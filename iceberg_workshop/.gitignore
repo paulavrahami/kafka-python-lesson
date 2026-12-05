@@ -1,0 +1,8 @@
+.venv/
+.env.confluent
+.ipynb_checkpoints/
+lab_outputs/
+lab_runs/
+outputs/
+__pycache__/
+*.failed.ipynb

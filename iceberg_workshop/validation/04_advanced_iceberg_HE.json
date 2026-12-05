@@ -1,0 +1,11 @@
+{
+  "notebook": "04_advanced_iceberg_HE.ipynb",
+  "status": "PASS",
+  "seconds": 2.06,
+  "code_cells": 22,
+  "executed_cells": 22,
+  "python": "3.13.12",
+  "method": "Sequential in-process IPython execution",
+  "jupyter_transport": "Not tested: this host disallows socket binding",
+  "external_services": "Docker and Confluent Cloud not executed"
+}

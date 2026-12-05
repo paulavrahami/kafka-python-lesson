@@ -1,0 +1,171 @@
+# מעבדות Apache Iceberg — ארבע מחברות לימוד
+
+החבילה כוללת הסברים בעברית, קוד Python ו־SQL, נתונים סינתטיים, תוצאות צפויות, בדיקות ותירגול. המחברות משתמשות באירועי פניות למוקד תמיכה כדי לחבר בין פורמט קובץ, זרם אירועים וטבלת Iceberg.
+
+**גרסת סביבת הלימוד: Python 3.13.12.** גרסאות ספריות Python מקובעות ב־`requirements.txt`. גרסאות Docker, Flink ומחברי Java מקובעות בנפרד בתיקיית `local_stack`. אלה גרסאות שנבחרו למעבדה; אין כאן טענה שהן הגרסאות האחרונות.
+
+## מה כוללת כל מחברת?
+
+| מחברת | המוקד | תוצרים מעשיים | שירותים נוספים |
+|---|---|---|---|
+| `01_file_formats_HE.ipynb` | CSV, JSON, JSONL, Avro, Parquet ו־ORC | שישה סבבי כתיבה וקריאה, בדיקות סכמה, מבנה Parquet, מדידות גודל וזמן, projection ו־filtering | אין, לאחר התקנת חבילות |
+| `02_local_kafka_flink_iceberg_HE.ipynb` | Kafka → Flink → Iceberg מקומי | SQL Gateway, מפיק JSON, ניקוי נתונים, checkpoints, שתי אצוות, snapshots וקריאה דרך PyIceberg | Docker Desktop / Docker Engine + Compose v2 |
+| `03_confluent_kafka_flink_iceberg_HE.ipynb` | Kafka ו־Flink ב־Confluent Cloud, עם Tableflow | Avro ו־Schema Registry, שאילתת Flink רציפה, topic מעובד, פרסום Iceberg וקריאה מ־REST Catalog | חשבון Confluent Cloud, הרשאות ומפתחות שירות |
+| `04_advanced_iceberg_HE.ipynb` | פעולות מתקדמות ב־Iceberg | Partitioning ו־evolution, שינוי סכמה, time travel, upsert/delete, branches/tags, rollback ושכתוב קבצים | אין, לאחר התקנת חבילות |
+
+אפשר ללמד לפי הסדר 1–4. אפשר גם להריץ את 1 ואת 4 ברצף כדי לתרגל קבצים וטבלאות מקומיות לפני הקמת שירותי ההזרמה. מחברת 4 עצמאית ואינה דורשת שתוצרי 2 או 3 כבר קיימים.
+
+## התקנה ב־Windows עם UV ו־Cursor
+
+1. חלצו את קובץ ה־ZIP לתיקייה מקומית. יש לשמור את מבנה החבילה: המחברות, `requirements.txt` ותיקיית `local_stack` נמצאים באותה תיקייה.
+2. התקינו UV אם הוא אינו זמין, לפי [הוראות ההתקנה הרשמיות](https://docs.astral.sh/uv/getting-started/installation/).
+3. פתחו את התיקייה ב־Cursor. פתחו טרמינל PowerShell בתוך אותה תיקייה והריצו:
+
+```powershell
+uv python install 3.13.12
+uv venv --python 3.13.12 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+.\.venv\Scripts\python.exe -m ipykernel install --user --name iceberg-labs-313 --display-name "Python 3.13.12 - Iceberg Labs"
+```
+
+4. פתחו מחברת ובחרו ב־**Select Kernel** את `Python 3.13.12 - Iceberg Labs`, או את `.venv\Scripts\python.exe`. אם העורך מבקש תמיכת Python/Jupyter, התקינו את ההרחבות המתאימות דרך העורך.
+5. הריצו תחילה את תא בדיקת הסביבה. ודאו שהוא מציג את Python ואת גרסאות הספריות מהסביבה שבחרתם. לאחר מכן הריצו תאים מלמעלה למטה.
+
+אפשר להשתמש גם ב־JupyterLab מאותה סביבה:
+
+```powershell
+.\.venv\Scripts\python.exe -m jupyterlab
+```
+
+הפקודות אינן דורשות הפעלת `Activate.ps1`, ולכן אין צורך לשנות את מדיניות הרצת הסקריפטים של PowerShell. בחירת interpreter בטרמינל ובחירת kernel במחברת הן שתי פעולות נפרדות.
+
+ב־Linux או macOS השתמשו בנתיב `.venv/bin/python`:
+
+```bash
+uv python install 3.13.12
+uv venv --python 3.13.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python -m ipykernel install --user --name iceberg-labs-313 --display-name "Python 3.13.12 - Iceberg Labs"
+.venv/bin/python -m jupyterlab
+```
+
+מקור: [UV עם Jupyter ו־kernels](https://docs.astral.sh/uv/guides/integration/jupyter/).
+
+## מחברת 1 — מה לבדוק בזמן השיעור
+
+המחברת מייצרת 36,000 רשומות סינתטיות וחוזרת עם אותם נתונים בכל פורמט. בדיקות ההשוואה מתייחסות לערכים ולסכמה, לרבות null, ולא רק למספר השורות.
+
+תרגילי הליבה כוללים:
+
+- ההבדל בין קובץ Avro Object Container לבין הודעת Avro ב־Kafka עם Schema Registry.
+- הוספת שדה עם default בסכמת הקורא של Avro.
+- Row groups, column chunks וסטטיסטיקות בקובץ Parquet.
+- קריאת עמודות נבחרות וסינון טווח זמן.
+- השוואה בין נתונים מסודרים בזמן לבין אותם נתונים לאחר ערבוב.
+- השוואה מבוקרת בין dictionary encoding לבין דחיסה, ומדידות חוזרות של זמן קריאה.
+
+מספר קבוצות השורות שעשויות להתאים למסנן אינו מדידה של מספר הבתים שנקראו בפועל. גם זמני הריצה והיחסים בין גדלי הקבצים הם תוצאות של הדוגמה, סביבת ההרצה והאפשרויות שנבחרו; הם אינם דירוג אוניברסלי של פורמטים.
+
+כל ריצה יוצרת תיקייה חדשה תחת `lab_outputs` כברירת מחדל. אפשר לשנות את תיקיית האב באמצעות `ICEBERG_LAB_OUTPUT_DIR`. הנתונים והתוצאות נוצרים מקומית מתוך המחברת; אין קובץ נתונים חיצוני שחסר בחבילה.
+
+## מחברת 2 — הפעלת Kafka, Flink ו־Iceberg מקומית
+
+בתחילת המחברת מופיע `RUN_LIVE_LOCAL = False`. במצב זה נבדקים נתוני הדוגמה ומוכנים משפטי SQL, בלי הפעלת שירותים. התאים החיים מדווחים `SKIPPED LIVE`.
+
+להרצה חיה:
+
+1. הפעילו Docker Desktop עם Linux containers ו־Compose v2. כ־8GB המוקצים ל־Docker הם נקודת פתיחה מעשית למעבדה. יש צורך ברשת בזמן הבנייה הראשונה.
+2. ודאו שהפורטים `29092`, `8081`, `8083`, `8181`, `9000`, `9001` פנויים.
+3. שנו במחברת את `RUN_LIVE_LOCAL` ל־`True`. ברירת המחדל מפעילה את ה־stack אוטומטית.
+4. הריצו לפי הסדר. המחברת תמתין לזמינות השירותים, תיצור topic ו־namespace ייחודיים, תגיש משימת Flink ותשלח שתי אצוות.
+5. השוו את הנתונים שנקראו מ־Iceberg לתוצאה הצפויה. האצווה הראשונה משאירה שני אירועים; המצב הסופי מכיל חמישה אירועים תקינים מתוך תשע הודעות קלט.
+
+MinIO נבנה מתג מקור רשמי מקובע. הבנייה הראשונה כוללת הורדת תלויות Go ועשויה להימשך מספר דקות. יומני הבנייה נשמרים בתיקיית תוצאות הריצה. אפשר להפעיל את `local_stack/compose.yaml` מראש, ואז לשנות `START_STACK_AUTOMATICALLY` ל־`False`.
+
+בדיקת הצלחה חיה מחייבת **משימת Flink במצב RUNNING, checkpoint שהושלם, snapshot שפורסם ושורות זהות לתוצאה הצפויה**. מצב FINISHED של פעולת SQL Gateway מציין שהגשת ה־SQL הסתיימה; הוא אינו אומר שמשימת ההזרמה הרציפה הסתיימה.
+
+תא הסיום מבטל את משימת המעבדה וסוגר session. עם `STOP_STACK_AT_END=True` הוא גם עוצר את שירותי ה־Compose. העצירה שומרת את ה־volumes; היא אינה מוחקת טבלאות, topics או קבצים. אם תא קודם נכשל לאחר שהמשימה התחילה, הריצו את תא הסיום לפני התחלת ריצה חדשה.
+
+פרטים, גרסאות ופקודות ידניות נמצאים ב־`local_stack/README_HE.md`. אין צורך ב־PyFlink או בהתקנת Java על המחשב שמריץ את המחברת: Java ו־Flink פועלים בקונטיינרים.
+
+## מחברת 3 — המסלול ב־Confluent Cloud
+
+המסלול המודגם הוא:
+
+**Python/Avro → raw Kafka topic → managed Flink → curated Kafka topic → Tableflow → Iceberg REST Catalog → PyIceberg.**
+
+Flink מבצע את העיבוד וכותב ל־Kafka. Tableflow מפרסם את הטבלה. טבלת Tableflow מיועדת כאן לקריאה חיצונית; פעולות השינוי המתקדמות של מחברת 4 מתבצעות בקטלוג המקומי העצמאי שלה. מקור: [Tableflow overview](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html).
+
+הדוגמה מכוונת ל־AWS, רשת ציבורית ו־Confluent Managed Storage. היא כוללת הוראות קונסולה מפורשות ולא יוצרת חשבון, אשכול או compute pool.
+
+1. הכינו environment, Kafka/Schema Registry ו־Flink compute pool באותו אזור נתמך.
+2. העתיקו את `.env.confluent.example` ל־`.env.confluent` ומלאו מקומית. דרושים מפתחות נפרדים של Kafka, Schema Registry, Flink ו־Tableflow, לפי ההרשאות המוסברות במחברת.
+3. שנו `RUN_LIVE_CLOUD` ל־`True`. כאשר רוצים שהמחברת תיצור את שתי טבלאות/טופיקי ההדגמה, הגדירו גם `ALLOW_CREATE_DEMO_TABLES=True` בהתאם להנחיות התא. שמות הריצה ייחודיים.
+4. התקדמו בשלבים: יצירת טבלאות, שליחת האצווה הראשונה, הפעלת Tableflow על הטופיק המעובד בקונסולה, ואז קריאת הטבלה.
+5. המתינו לפרסום. תום חלון ההמתנה אינו הוכחה לאובדן נתונים; אם Tableflow עדיין מתכונן, בדקו את הסטטוס והריצו מחדש את תא התצפית, בלי לשלוח שוב את אותה אצווה.
+6. לאחר קליטת שני האירועים הראשונים, שלחו את האירוע השלישי ובדקו מצב חדש וקריאה של המצב ההיסטורי, אם הוא עדיין נשמר.
+7. בסיום השתמשו בשלב העצירה ובצעו את הוראות הניקוי שבמחברת. `ALLOW_STOP_STREAM=True` מאפשר את פעולת עצירת ה־statement המסוימת. סגירת המחברת אינה עוצרת שירותי ענן או חיובים.
+
+בתצורת Managed Storage ההרשאות לאחסון מתקבלות מהקטלוג כ־vended credentials; אין למלא AWS keys בתבנית הזאת. אין להעביר מפתח של שירות אחד לשדה המיועד לשירות אחר. אין להכניס את קובץ `.env.confluent` ל־Git או לפרסם את תוכנו.
+
+## מחברת 4 — מה מתקדם כאן?
+
+המחברת יוצרת קטלוג SQLite וקובצי Iceberg/Parquet מקומיים בתיקיית ריצה חדשה. היא מדגימה בפועל:
+
+- אותן 960 רשומות בטבלה ללא חלוקה, בטבלה המחולקת לפי יום ובטבלה המחולקת לפי יום ו־bucket של `ticket_id`.
+- Hidden Partitioning: המסנן מתייחס לשדות העסקיים, ו־Iceberg משתמש בהגדרת החלוקה לתכנון הקריאה.
+- Partition evolution מיום לשעה, ללא שכתוב הקבצים הישנים; כתיבה נוספת יוצרת קבצים עם הגדרת החלוקה החדשה.
+- שינוי שם של עמודה תוך שמירת מזהה השדה, והוספת עמודה אופציונלית.
+- Time travel וההבדל בין הסכמה ההיסטורית לסכמה הנוכחית בממשק PyIceberg שנבדק.
+- כתיבה ראשונה בסכמה החדשה, upsert של אירוע קיים והוספת אירוע חדש, ולאחר מכן מחיקה.
+- tag לנתוני אימון, branch לניסוי, כתיבה לענף בלבד, rollback והחזרת המצב הנוכחי.
+- שמונה כתיבות קטנות, שכתוב לימודי של 320 רשומות לקובץ קטן במספרו, והשוואת תוכן לפני ואחרי.
+- פקיעת snapshots שאינם מוגנים, אימות ההגנה של tag, והבחנה בין הסרת הפניות במטא־נתונים לבין מחיקת קבצים פיזיים.
+
+דוגמת השכתוב משתמשת ב־`overwrite` על טבלת תרגול קטנה שנכנסת לזיכרון. היא אינה פעולת compaction לפרודקשן. בסוף נשמרים `training_features.csv` ודוח JSON עם מזהי snapshot, סכמה וחלוקה, בתיקייה תחת `lab_runs/04_advanced`.
+
+## מה נבדק בעת הכנת החבילה?
+
+הבדיקות בוצעו ב־Linux עם Python 3.13.12 והגרסאות שב־`requirements.txt`. כל תאי הקוד במסלולי ברירת המחדל הורצו לפי הסדר, באמצעות IPython בתוך תהליך אחד, והתוצאות האמיתיות נשמרו במחברות. בדיקות `assert` נעצרות בכשל ואינן מוחלפות בתוצאות מדומות.
+
+| בדיקה | היקף |
+|---|---|
+| מחברת 1 | כתיבה/קריאה מקומית אמיתית של כל ששת הפורמטים, בדיקות תוכן, סכמה, filtering, metadata ומדידות |
+| מחברת 2 | מסלול הכנה מקומי, נתונים צפויים, יצירת SQL, מבנה YAML וקוד; בדיקה של כתובות תלויות ומקורות התמונות |
+| מחברת 3 | מסלול הכנה מקומי, דוגמאות Avro, SQL ומנגנוני תצורה; ללא פנייה לחשבון ענן |
+| מחברת 4 | פעולות Iceberg אמיתיות, לרבות כתיבות, שינויי מטא־נתונים, קריאות היסטוריות ותחזוקה מקומית |
+
+**הרצת Docker מקצה לקצה והרצת Confluent Cloud לא בוצעו בסביבת ההכנה**, שאינה כוללת Docker או מפתחות ענן. גם ממשק Jupyter בדפדפן וב־Cursor על Windows לא נבדק כאן: סביבת ההכנה חוסמת פתיחת sockets של Jupyter, ולכן הקוד נבדק באמצעות הרצה ישירה של תאי IPython. עבור חבילות הליבה הבינאריות נבדקה זמינות wheels המתאימים ל־Windows x64 ו־Python 3.13; אין בכך תחליף להרצה על מחשב הסטודנט.
+
+קובצי `validation/*.json` מתעדים מספר תאים, גרסת Python, משך הרצה והיקף הבדיקה. הזמנים שם מתארים את הרצת הבדיקה המקומית, ולא את משך הקמת Docker, זמני הענן או משך השיעור.
+
+## תקלות נפוצות
+
+| תסמין | מה לבדוק |
+|---|---|
+| `ModuleNotFoundError` | שהתקנתם `requirements.txt` בסביבה שנבחרה גם כ־kernel |
+| גרסת Python שונה | בחרו את `.venv` או את `iceberg-labs-313`, והפעילו Restart Kernel |
+| מחברת 2 אינה מוצאת `local_stack` | חלצו את כל החבילה, פתחו את התיקייה המלאה והריצו ממנה |
+| Docker מתעכב בבנייה | בדקו את יומן הריצה, גישת הרשת וזיכרון Docker; הבנייה הראשונה של MinIO מורידה תלויות |
+| Kafka זמין ב־Docker אך לא למחשב | בדקו את ההבחנה בין `kafka:9092` בתוך Docker לבין `localhost:29092` מהמחשב |
+| אין שורות ב־Iceberg המקומי | בדקו מצב job, שגיאות Flink, checkpoints ו־commit; הגשת SQL לבדה אינה מספיקה |
+| Confluent מחזיר 401 או 403 | בדקו סוג מפתח, אזור, מזהי environment/cluster והרשאות לאותו שירות |
+| Tableflow אינו מציג טבלה | ודאו שהופעל על הטופיק המעובד ושיש schemas גם למפתח וגם לערך; בדקו את הסטטוס בקונסולה |
+| כפילויות לאחר משלוח חוזר | התחילו ריצה חדשה עם שמות חדשים; idempotence של producer אינו מזהה כל שליחה חוזרת של אירוע עסקי |
+| שינוי מחיצות לא שינה קבצים קיימים | זו התנהגות התרגיל: partition evolution הוא שינוי מטא־נתונים; כתיבה ושכתוב הם פעולות נפרדות |
+
+## מקורות
+
+לכל מחברת יש הפניות ליד ההסברים ורשימת מקורות. נקודות הכניסה העיקריות:
+
+- [Apache Parquet](https://parquet.apache.org/docs/)
+- [Apache Avro specification](https://avro.apache.org/docs/current/specification/)
+- [Apache ORC](https://orc.apache.org/docs/)
+- [Iceberg partitioning](https://iceberg.apache.org/docs/latest/partitioning/)
+- [Iceberg evolution](https://iceberg.apache.org/docs/latest/evolution/)
+- [PyIceberg API](https://py.iceberg.apache.org/api/)
+- [Flink 1.20 SQL Gateway](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/dev/table/sql-gateway/overview/)
+- [Confluent Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html)
+- [סרטון הפתיחה שנמסר לקורס](https://www.youtube.com/watch?v=KLFadWdomyI&list=PLw2SS5iImhETC2AL13rLdkNgdgRBWIcKj&index=1)
+
+קישור הסרטון ניתן כהפניה; המחברות אינן מציגות תמלול או סיכום מאומת שלו.
