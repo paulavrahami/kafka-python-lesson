@@ -4,9 +4,9 @@
 
 ## 1. המשאבים שצריכים להיות בחשבון
 
-- environment ובו אשכול Kafka עם **רשת ציבורית ב־AWS**. אשכול Basic מספיק למעבדה; `us-east-1` הוא אזור לדוגמה שתומך גם ב־Flink וגם ב־Tableflow. בדקו את האזור האמיתי לפני מילוי התצורה: [זמינות אזורים וסוגי אשכולות](https://docs.confluent.io/cloud/current/get-started/regions.html).
+- environment ובו אשכול Kafka עם **רשת ציבורית ב־AWS או ב־GCP**. השתמשו באשכול קיים מתאים; Basic או Standard מספיקים למעבדה. דוגמאות לאזורים שתומכים ב־Flink וב־Tableflow: ‏AWS ‏`us-east-1` ו־GCP ‏`us-east1`. אלה שמות שונים; העתיקו את ספק הענן והאזור האמיתיים של האשכול: [זמינות אזורים וסוגי אשכולות](https://docs.confluent.io/cloud/current/get-started/regions.html).
 - Schema Registry פעיל באותו environment, עם endpoint ציבורי, ו־Flink compute pool באותו environment ובאותו cloud/region של Kafka. בחרו pool קיים מתאים, או הקימו pool ייעודי עם מגבלת Max CFUs שמתאימה לתקציב: [הגדרת compute pool](https://docs.confluent.io/cloud/current/flink/operate-and-deploy/create-compute-pool.html).
-- בשלב 12 במחברת תפעילו Tableflow עם **Confluent Managed Storage** על הטופיק המעובד. אין צורך ב־S3 bucket או במפתחות AWS משלכם. אשכול פרטי דורש BYOS ואינו המסלול הזה: [מגבלות Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html).
+- בשלב 12 במחברת תפעילו Tableflow עם **Confluent Managed Storage** על הטופיק המעובד. השירות משתמש ב־S3 ב־AWS וב־Google Cloud Storage ב־GCP. אין צורך ב־bucket משלכם, במפתחות AWS, בקובץ service-account JSON של GCP או ב־`gcloud auth`. אשכול פרטי דורש BYOS ואינו המסלול הזה: [אחסון Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/concepts/tableflow-storage.html), [מגבלות Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html).
 
 הקמת משאבים והפעלת הזרימה יכולות ליצור חיוב. אם המשאבים חסרים, השלימו את ההקמה בקונסולה עם בעל ההרשאות המתאים; אשף התצורה המקומי אינו מקים אותם.
 
@@ -44,10 +44,12 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 |---|---|
 | `KAFKA_API_KEY`, `KAFKA_API_SECRET` | **Kafka cluster** — ה־environment והאשכול שנבחרו |
 | `SCHEMA_REGISTRY_API_KEY`, `SCHEMA_REGISTRY_API_SECRET` | **Schema Registry** — ה־environment וה־Registry שנבחרו |
-| `FLINK_API_KEY`, `FLINK_API_SECRET` | **Flink region** — ה־environment, ‏AWS והאזור שנבחרו |
+| `FLINK_API_KEY`, `FLINK_API_SECRET` | **Flink region** — אותו environment, ספק ענן (**AWS או GCP**) ואזור של אשכול Kafka וה־pool שנבחרו |
 | `TABLEFLOW_API_KEY`, `TABLEFLOW_API_SECRET` | **Tableflow** |
 
-ליצירת מפתחות של service account נדרש למפעיל `OrganizationAdmin` או `ResourceOwner` על אותו service account. סוד מוצג רק בעת יצירתו; הזינו אותו בהמשך באשף המקומי. אל תשלחו מפתחות בצ׳אט. מפתח Global אינו תחליף במסלול Basic + Schema Registry ציבורי. מקורות: [יצירת מפתחות](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/service-accounts/api-keys/manage-api-keys.html), [מגבלות ה־scopes](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/service-accounts/api-keys/overview.html).
+ליצירת מפתחות של service account נדרש למפעיל `OrganizationAdmin` או `ResourceOwner` על אותו service account. סוד מוצג רק בעת יצירתו; הזינו אותו בהמשך באשף המקומי. אל תשלחו מפתחות בצ׳אט. מפתח Global אינו תחליף למפתחות Kafka של Basic/Standard או ל־Schema Registry ציבורי. מקורות: [יצירת מפתחות](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/service-accounts/api-keys/manage-api-keys.html), [מגבלות ה־scopes](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/service-accounts/api-keys/overview.html).
+
+אם משתמשים בחשבון קורס שכבר מורשה לקידומת `flink_lab_`, אפשר להגדיר `DEMO_TOPIC_PREFIX=flink_lab_iceberg3` במקום להרחיב הרשאות. שמות ה־statements במחברת מתחילים ב־`flinklab-iceberg3-`, ולכן מזהי הטרנזקציות תואמים גם לקידומת `_confluent-flink_flinklab-`. יש לבדוק שההרשאות הקיימות אכן שייכות לחשבון שמחזיק במפתח Flink. מקור: [מבנה Transactional IDs](https://docs.confluent.io/cloud/current/flink/operate-and-deploy/flink-rbac.html#transaction-id-structure-and-uniqueness).
 
 ## 4. מאיפה מעתיקים כל ערך?
 
@@ -59,7 +61,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 | `KAFKA_CLUSTER_ID` | פתיחת האשכול → **Overview / Cluster settings → Cluster ID**, שמתחיל ב־`lkc-` |
 | `FLINK_DATABASE` | שם התצוגה המדויק של אותו אשכול Kafka; זהו שם SQL, ולא המזהה |
 | `KAFKA_BOOTSTRAP_SERVERS` | באותו מסך → **Bootstrap server**; העתיקו `host:port`, ללא `https://` וללא כתובת Kafka REST |
-| `CONFLUENT_CLOUD`, `CONFLUENT_REGION` | פרטי האשכול → Cloud provider ו־Region; במסלול זה `aws` והאזור האמיתי, למשל `us-east-1` |
+| `CONFLUENT_CLOUD`, `CONFLUENT_REGION` | פרטי האשכול → Cloud provider ו־Region; למשל `aws` עם `us-east-1`, או `gcp` עם `us-east1` |
 | `SCHEMA_REGISTRY_URL` | הסביבה → **Schema Registry → Endpoints** → כתובת HTTPS ציבורית |
 | `FLINK_COMPUTE_POOL_ID` | הסביבה → **Flink → Compute pools** → ה־pool שנבחר → ID שמתחיל ב־`lfcp-` |
 | `TABLEFLOW_REST_URI` | האשכול → **Tableflow → API access → REST Catalog Endpoint**; אפשר להשלים בשלב 12 |
@@ -76,6 +78,10 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 ```
 
 האשף אוסף את הפרטים ושומר `.env.confluent` ליד המחברת. הקלדת מפתחות וסודות מוסתרת. אפשר להשלים את פרטי Tableflow בהמשך. השאירו `DEMO_RUN_ID` ריק לריצה חדשה; קידומת הטופיקים צריכה להתאים להרשאות מסעיף 3.
+
+אם קיבלתם בנפרד פרופיל חשבון פרטי, הפעילו את האשף כך: `.\.venv\Scripts\python.exe .\setup_confluent.py --profile .\notebook03_confluent_gcp.env`. הפרופיל הוא קובץ בפורמט `.env` שמכיל רק שדות מוכרים שאינם סודיים, כגון מזהים, כתובות ושמות תצוגה; אין בו API keys או secrets והוא אינו נכלל ב־Git המשותף. האשף ממלא את הערכים שסופקו ומדלג על שאלותיהם, שומר credentials קיימים אם לא מחליפים אותם, ומסתיר את הזנת שמונת שדות המפתחות והסודות. **אל תעתיקו את הפרופיל על `.env.confluent` קיים.** לאחר השמירה הריצו `--check` בנפרד, ללא `--profile`, כדי לבדוק את הקובץ שנשמר בפועל.
+
+התבנית שומרת דוגמת AWS כברירת מחדל. לשימוש ב־GCP הזינו `gcp` ואת האזור האמיתי, למשל `us-east1`, והעתיקו את כתובות השירותים מהקונסולה. **שינוי ספק הענן באשף אינו משנה אוטומטית את האזור או את הכתובות.** ה־Tableflow URI חייב להתאים לארגון, לסביבה, לספק ולאזור; ה־Flink endpoint נבנה מהספק ומהאזור שהזנתם.
 
 **`--check` בודק רק מבנה ושלמות של הערכים השמורים בקובץ, ומתעלם ממשתני הסביבה של התהליך.** הוא אינו מתחבר לענן ואינו מאמת שהמשאבים קיימים, שהמפתחות תקינים או שיש הרשאות. אל תדפיסו את קובץ התצורה ואל תצרפו אותו ל־Git. במחברת, משתני סביבה שאינם ריקים גוברים על הקובץ; שמותיהם מודפסים כדי שתדעו אילו ערכים מקומיים נעקפו.
 
@@ -103,7 +109,9 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 7. המשיכו לשלבים **13–14**. Tableflow מפרסם snapshots באופן אסינכרוני. אם חלון ההמתנה מסתיים, בדקו את מצב Tableflow בקונסולה והריצו שוב את **תא התצפית בלבד**. timeout אינו הוכחה לאובדן נתונים.
 8. רק אחרי שנשמר snapshot עם שני האירועים, המשיכו לשלב **15** לשליחת האירוע השלישי ולתצפית החדשה, ואחריו לשלב **16** לקריאת ה־snapshot הקודם.
 
-הקטלוג משתמש במפתח Tableflow, ב־OAuth ובהרשאות אחסון זמניות. `warehouse` ו־namespace מוגדרים בקוד כמזהה אשכול Kafka. פעולות PyIceberg כאן הן לקריאה בלבד; עדכון הנתונים עובר דרך Kafka ו־Tableflow. אין צורך להזין מפתחות AWS או לשנות את תאי האימות.
+הקטלוג משתמש במפתח Tableflow, ב־OAuth ובהרשאות אחסון זמניות (`vended credentials`) ל־S3 או ל־GCS. `warehouse` ו־namespace מוגדרים בקוד כמזהה אשכול Kafka. פעולות PyIceberg כאן הן לקריאה בלבד; עדכון הנתונים עובר דרך Kafka ו־Tableflow. אין צורך להזין credentials נוספים של ספק הענן או לשנות את תאי האימות.
+
+במסלול GCP המחברת מגדירה תקציב של **20 שניות לניסיונות חוזרים של לקוח GCS**. זה אינו timeout קשיח לכל הסריקה, וקריאה שכבר התחילה עשויה לחרוג מחלון התצפית. [משמעות `retry_time_limit` ב־PyArrow](https://arrow.apache.org/docs/python/generated/pyarrow.fs.GcsFileSystem.html).
 
 ## 7. סיום, מצב הריצה ועלויות
 

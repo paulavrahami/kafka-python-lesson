@@ -2,6 +2,7 @@
 .env.confluent
 .env.confluent.*
 !.env.confluent.example
+notebook03_confluent_*.env
 .ipynb_checkpoints/
 lab_outputs/
 lab_runs/

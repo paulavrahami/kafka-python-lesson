@@ -100,9 +100,9 @@ MinIO נבנה מתג מקור רשמי מקובע. הבנייה הראשונה 
 
 Flink מבצע את העיבוד וכותב ל־Kafka. Tableflow מפרסם את הטבלה. טבלת Tableflow מיועדת כאן לקריאה חיצונית; פעולות השינוי המתקדמות של מחברת 4 מתבצעות בקטלוג המקומי העצמאי שלה. מקור: [Tableflow overview](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html).
 
-הדוגמה מכוונת ל־AWS, רשת ציבורית ו־Confluent Managed Storage. היא כוללת הוראות קונסולה מפורשות ולא יוצרת חשבון, אשכול או compute pool.
+הדוגמה תומכת ב־AWS וב־GCP עם רשת ציבורית ו־Confluent Managed Storage. השתמשו במשאבים קיימים מתאימים. היא כוללת הוראות קונסולה מפורשות ולא יוצרת חשבון, אשכול או compute pool. שמות האזורים תלויים בספק: למשל AWS ‏`us-east-1` לעומת GCP ‏`us-east1`; בדקו [זמינות Flink ו־Tableflow באזור](https://docs.confluent.io/cloud/current/get-started/regions.html).
 
-1. הכינו environment עם Kafka ו־Schema Registry. בחרו Flink compute pool באותו environment, ענן ואזור נתמך של Kafka.
+1. בחרו environment עם Kafka ו־Schema Registry, ו־Flink compute pool באותו environment, ספק ענן ואזור נתמך של Kafka. גם מפתח Flink חייב להיות scoped לאותו ספק ואזור.
 2. הפעילו את אשף ההגדרה המקומי לפי [מדריך Confluent](CONFLUENT_SETUP_HE.md). מתוך `iceberg_workshop` ב־PowerShell: `.\.venv\Scripts\python.exe .\setup_confluent.py`, ואחר כך אותה פקודה עם `--check`. האשף שומר `.env.confluent` ומסתיר את הזנת המפתחות. דרושים מפתחות נפרדים של Kafka, Schema Registry, Flink ו־Tableflow; בדיקת `--check` בודקת שלמות ופורמט מקומית בלבד. היא אינה פונה לחשבון או יוצרת משאבים.
 3. שנו `RUN_LIVE_CLOUD` ל־`True`. כאשר רוצים שהמחברת תיצור את שתי טבלאות/טופיקי ההדגמה, הגדירו גם `ALLOW_CREATE_DEMO_TABLES=True` בהתאם להנחיות התא. שמות הריצה ייחודיים.
 4. התקדמו בשלבים: יצירת טבלאות, שליחת האצווה הראשונה, הפעלת Tableflow על הטופיק המעובד בקונסולה, ואז קריאת הטבלה.
@@ -112,7 +112,13 @@ Flink מבצע את העיבוד וכותב ל־Kafka. Tableflow מפרסם את
 
 המחברת מוצאת את קובץ ההגדרות גם כש־Cursor פתוח בשורש הפרויקט. היא מדפיסה את הנתיב שנבחר ושמות של משתני סביבה לא־ריקים שגוברים עליו, בלי להציג ערכים. אפשר לבחור קובץ במפורש דרך `ICEBERG_CONFLUENT_ENV_FILE`.
 
-בתצורת Managed Storage ההרשאות לאחסון מתקבלות מהקטלוג כ־vended credentials; אין למלא AWS keys בתבנית הזאת. אין להעביר מפתח של שירות אחד לשדה המיועד לשירות אחר. אין להכניס את קובץ `.env.confluent` ל־Git או לפרסם את תוכנו.
+התבנית משתמשת בדוגמת AWS כברירת מחדל. עבור GCP הזינו `CONFLUENT_CLOUD=gcp` ואזור מתאים כמו `us-east1`, והעתיקו את כתובות השירותים האמיתיות. האשף אינו מתרגם אזורים או משכתב כתובות כשמשנים ספק ענן.
+
+Managed Storage משתמש ב־S3 ב־AWS וב־GCS ב־GCP. ההרשאות לאחסון מתקבלות מהקטלוג כ־vended credentials; אין צורך במפתחות AWS, בקובץ GCP service-account JSON או ב־`gcloud auth`. אין להעביר מפתח של שירות אחד לשדה המיועד לשירות אחר. אין להכניס את `.env.confluent` ל־Git או לפרסם את תוכנו. מקור: [אחסון Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/concepts/tableflow-storage.html).
+
+ב־GCP המחברת מגדירה ללקוח האחסון תקציב retries של 20 שניות. זו מגבלה על ניסיונות חוזרים, ולא מגבלת זמן קשיחה לסריקה כולה; קריאה שכבר התחילה יכולה לחרוג מחלון התצפית. [PyArrow GcsFileSystem](https://arrow.apache.org/docs/python/generated/pyarrow.fs.GcsFileSystem.html).
+
+אם משתמשים בחשבון קורס שכבר מורשה לקידומת `flink_lab_`, אפשר להגדיר `DEMO_TOPIC_PREFIX=flink_lab_iceberg3` במקום להרחיב הרשאות. שמות ה־statements במחברת מתחילים ב־`flinklab-iceberg3-`, ולכן מזהי הטרנזקציות תואמים גם לקידומת `_confluent-flink_flinklab-`. יש לבדוק שההרשאות הקיימות אכן שייכות לחשבון שמחזיק במפתח Flink. מקור: [מבנה Transactional IDs](https://docs.confluent.io/cloud/current/flink/operate-and-deploy/flink-rbac.html#transaction-id-structure-and-uniqueness).
 
 ## מחברת 4 — מה מתקדם כאן?
 

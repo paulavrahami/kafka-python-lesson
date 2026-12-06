@@ -64,6 +64,21 @@ SECRET_FIELDS = (
 TABLEFLOW_FIELDS = {"TABLEFLOW_REST_URI", "TABLEFLOW_API_KEY", "TABLEFLOW_API_SECRET"}
 
 
+def gcp_fixture(region="us-east1"):
+    """Synthetic GCP endpoints; no resource is contacted or provisioned."""
+    return {
+        **VALID,
+        "CONFLUENT_CLOUD": "gcp",
+        "CONFLUENT_REGION": region,
+        "KAFKA_BOOTSTRAP_SERVERS": f"pkc-test123.{region}.gcp.confluent.cloud:9092",
+        "SCHEMA_REGISTRY_URL": f"https://psrc-test123.{region}.gcp.confluent.cloud",
+        "TABLEFLOW_REST_URI": (
+            f"https://tableflow.{region}.gcp.confluent.cloud/iceberg/catalog/organizations/"
+            + ORG + "/environments/env-test123"
+        ),
+    }
+
+
 def fixture_text(values=None):
     """Baseline values contain no quote/backslash; the writer tests cover those."""
     selected = VALID if values is None else values
@@ -137,7 +152,7 @@ class ConfluentSetupTests(unittest.TestCase):
 
     def test_invalid_endpoint_and_resource_shapes_are_rejected(self):
         cases = [
-            ("CONFLUENT_CLOUD", "gcp"),
+            ("CONFLUENT_CLOUD", "azure"),
             ("CONFLUENT_ORG_ID", "not-an-organization-uuid"),
             ("CONFLUENT_ENV_ID", "lkc-test123"),
             ("KAFKA_CLUSTER_ID", "env-test123"),
@@ -166,6 +181,53 @@ class ConfluentSetupTests(unittest.TestCase):
                   "SCHEMA_REGISTRY_URL": "https://psrc-test123.eu-west-1.aws.confluent.cloud/",
                   "TABLEFLOW_REST_URI": VALID["TABLEFLOW_REST_URI"] + "/"}
         self.assertTrue(setup.validate_values(values, require_tableflow=True).ok)
+
+    def test_gcp_region_shapes_and_environment_schema_registry_endpoints(self):
+        for region in ("us-east1", "europe-west1", "northamerica-northeast1"):
+            for registry_url in (
+                f"https://psrc-test123.{region}.gcp.confluent.cloud",
+                "https://psrc-test123.europe-west2.gcp.confluent.cloud",
+                VALID["SCHEMA_REGISTRY_URL"],
+            ):
+                with self.subTest(region=region, schema_registry=registry_url):
+                    values = {**gcp_fixture(region), "SCHEMA_REGISTRY_URL": registry_url}
+                    result = setup.validate_values(values, require_tableflow=True)
+                    self.assertTrue(result.ok, result.malformed)
+                    self.assertEqual(result.missing, ())
+
+    def test_region_syntax_must_match_selected_cloud(self):
+        for provider, region in (
+            ("aws", "us-east1"), ("aws", "europe-west1"),
+            ("aws", "northamerica-northeast1"), ("gcp", "us-east-1"),
+            ("gcp", "eu-west-1"),
+        ):
+            with self.subTest(provider=provider, region=region):
+                values = {**VALID, **dict.fromkeys(TABLEFLOW_FIELDS, ""),
+                          "CONFLUENT_CLOUD": provider, "CONFLUENT_REGION": region}
+                result = setup.validate_values(values)
+                self.assertFalse(result.ok)
+                self.assertIn("CONFLUENT_REGION", result.malformed)
+
+    def test_gcp_tableflow_rejects_wrong_provider_region_or_resource_scope(self):
+        valid = gcp_fixture()
+        invalid_uris = (
+            valid["TABLEFLOW_REST_URI"].replace(".gcp.", ".aws."),
+            valid["TABLEFLOW_REST_URI"].replace("us-east1", "europe-west1"),
+            valid["TABLEFLOW_REST_URI"].replace("us-east1", "us-east-1"),
+            valid["TABLEFLOW_REST_URI"].replace(ORG, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"),
+            valid["TABLEFLOW_REST_URI"].replace("env-test123", "env-other123"),
+            VALID["TABLEFLOW_REST_URI"],
+        )
+        for uri in invalid_uris:
+            with self.subTest(uri=uri):
+                result = setup.validate_values({**valid, "TABLEFLOW_REST_URI": uri}, require_tableflow=True)
+                self.assertFalse(result.ok)
+                self.assertIn("TABLEFLOW_REST_URI", result.malformed)
+        aws_with_gcp_host = setup.validate_values({
+            **VALID, "TABLEFLOW_REST_URI": valid["TABLEFLOW_REST_URI"],
+        })
+        self.assertFalse(aws_with_gcp_host.ok)
+        self.assertIn("TABLEFLOW_REST_URI", aws_with_gcp_host.malformed)
 
     def test_read_settings_uses_file_not_process_environment(self):
         original = self.save_fixture()
@@ -356,6 +418,163 @@ class ConfluentSetupTests(unittest.TestCase):
         self.assertTrue(validation.ok)
         self.assertIn("TABLEFLOW_API_KEY", validation.deferred)
         self.assertIn("TABLEFLOW_API_SECRET", validation.deferred)
+
+    def test_interactive_derives_gcp_tableflow_uri_from_supplied_cloud_and_region(self):
+        self.save_fixture({**VALID, "TABLEFLOW_REST_URI": ""})
+        expected = gcp_fixture()
+        responses = {
+            "CONFLUENT_CLOUD": "gcp",
+            "CONFLUENT_REGION": "us-east1",
+            "KAFKA_BOOTSTRAP_SERVERS": expected["KAFKA_BOOTSTRAP_SERVERS"],
+            "SCHEMA_REGISTRY_URL": expected["SCHEMA_REGISTRY_URL"],
+        }
+        def public(prompt):
+            return responses.get(prompt.split(" ", 1)[0], "")
+        result = setup.run_setup(self.base, ask=public, ask_secret=lambda *a, **k: "",
+                                 emit=lambda message: None, interactive=True, require_tableflow=True)
+        self.assertEqual(result, 0)
+        reread, _, _, _ = setup.read_settings(self.base)
+        self.assertEqual(reread, expected)
+
+    def test_blank_interactive_responses_preserve_existing_gcp_settings(self):
+        expected = gcp_fixture("northamerica-northeast1")
+        self.save_fixture(expected)
+        result = setup.run_setup(self.base, ask=lambda *a, **k: "", ask_secret=lambda *a, **k: "",
+                                 emit=lambda message: None, interactive=True, require_tableflow=True)
+        self.assertEqual(result, 0)
+        reread, _, _, _ = setup.read_settings(self.base)
+        self.assertEqual(reread, expected)
+
+    def test_gcp_template_defaults_survive_blank_prompt_responses(self):
+        expected = gcp_fixture()
+        (self.base / ".env.confluent.example").write_text(fixture_text(expected), encoding="utf-8")
+        values, _, original, _ = setup.read_settings(self.base)
+        self.assertIsNone(original)
+        self.assertEqual(values["CONFLUENT_CLOUD"], "gcp")
+        self.assertEqual(values["CONFLUENT_REGION"], "us-east1")
+        def public(prompt):
+            field = prompt.split(" ", 1)[0]
+            if field in {"CONFLUENT_CLOUD", "CONFLUENT_REGION", "DEMO_TOPIC_PREFIX", "TABLEFLOW_REST_URI"}:
+                return ""
+            return expected[field]
+        def secret(prompt):
+            return expected[prompt.split(" ", 1)[0]]
+        result = setup.run_setup(self.base, ask=public, ask_secret=secret,
+                                 emit=lambda message: None, interactive=True, require_tableflow=True)
+        self.assertEqual(result, 0)
+        reread, _, _, _ = setup.read_settings(self.base)
+        self.assertEqual(reread, expected)
+
+    def test_changing_cloud_does_not_silently_rewrite_existing_region(self):
+        original = self.save_fixture({**VALID, "TABLEFLOW_REST_URI": ""})
+        def public(prompt):
+            return "gcp" if prompt.startswith("CONFLUENT_CLOUD ") else ""
+        result = setup.run_setup(self.base, ask=public, ask_secret=lambda *a, **k: "",
+                                 emit=lambda message: None, interactive=True)
+        self.assertEqual(result, 2)
+        self.assertEqual(self.target.read_bytes(), original)
+
+    def write_profile_fixture(self, values):
+        profile = self.base / "synthetic-profile.env"
+        lines = ["# Synthetic nonsecret profile only\n"]
+        for key, value in values.items():
+            encoded = value.replace("\\", "\\\\").replace("'", "\\'")
+            lines.append(f"{key}='{encoded}'\n")
+        profile.write_text("".join(lines), encoding="utf-8")
+        return profile
+
+    def test_full_profile_skips_public_prompts_and_preserves_raw_file_credentials(self):
+        opaque = r'''TEST_ONLY_${PROFILE_EXPAND}_$HOME\folder 'single' "double" +/= #hash\n'''
+        existing = {**VALID, "DEMO_RUN_ID": "previous_run",
+                    **{key: opaque + "_" + str(index) for index, key in enumerate(SECRET_FIELDS)}}
+        original = self.save_fixture()
+        setup.write_settings(self.base, existing, original_bytes=original)
+        public_values = {key: value for key, value in gcp_fixture().items() if key not in SECRET_FIELDS}
+        public_values["FLINK_CATALOG"] = r'''Synthetic ${PROFILE_EXPAND}\path 'single' "double"'''
+        profile = self.write_profile_fixture(public_values)
+        secret_prompts, messages = [], []
+        def unexpected_public(prompt):
+            self.fail("A fully supplied profile must skip all public prompts")
+        def secret(prompt):
+            secret_prompts.append(prompt)
+            return ""
+        with patch.dict(os.environ, {"PROFILE_EXPAND": "MUST_NOT_EXPAND"}):
+            self.assertEqual(setup.read_profile(profile), public_values)
+            result = setup.run_setup(self.base, profile=profile, ask=unexpected_public, ask_secret=secret,
+                                     emit=messages.append, interactive=True, require_tableflow=True)
+        self.assertEqual(result, 0)
+        expected = {**existing, **public_values}
+        reread, _, _, _ = setup.read_settings(self.base)
+        self.assertEqual(reread, expected)
+        self.assertEqual(reread["DEMO_RUN_ID"], "")
+        self.assertEqual(len(secret_prompts), 8)
+        self.assertEqual({prompt.split(" ", 1)[0] for prompt in secret_prompts}, set(SECRET_FIELDS))
+        self.assert_no_configuration_values("\n".join(messages + secret_prompts), expected)
+        self.assertNotIn("MUST_NOT_EXPAND", self.target.read_text(encoding="utf-8"))
+
+    def test_invalid_profiles_are_rejected_before_prompts_and_never_overwrite(self):
+        original = self.save_fixture()
+        variants = [
+            "UNKNOWN_PROFILE_FIELD='synthetic'\n",
+            "KAFKA_API_SECRET=''\n",
+            "FLINK_API_KEY='TEST_ONLY_FORBIDDEN_PROFILE_KEY'\n",
+            "CONFLUENT_CLOUD='azure'\n",
+            "SCHEMA_REGISTRY_URL='http://psrc-test123.us-east-1.aws.confluent.cloud'\n",
+            "FLINK_CATALOG='unterminated\n",
+        ]
+        profile = self.base / "invalid-profile.env"
+        for content in variants:
+            with self.subTest(profile_kind=content.split("=", 1)[0]):
+                profile.write_text(content, encoding="utf-8")
+                def unexpected(*args, **kwargs):
+                    self.fail("Invalid profiles must fail before public or secret prompts")
+                messages = []
+                captured = io.StringIO()
+                with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                    result = setup.run_setup(self.base, profile=profile, ask=unexpected, ask_secret=unexpected,
+                                             emit=messages.append, interactive=True)
+                self.assertEqual(result, 2)
+                self.assertEqual(self.target.read_bytes(), original)
+                output = captured.getvalue() + "\n".join(messages)
+                self.assert_no_configuration_values(output)
+                self.assertNotIn("TEST_ONLY_FORBIDDEN_PROFILE_KEY", output)
+
+    def test_check_and_profile_are_mutually_exclusive_without_disclosing_values(self):
+        original = self.save_fixture()
+        profile = self.write_profile_fixture({key: value for key, value in gcp_fixture().items()
+                                              if key not in SECRET_FIELDS})
+        with patch("builtins.input", side_effect=AssertionError("check must not prompt")), \
+                patch("getpass.getpass", side_effect=AssertionError("check must not prompt")):
+            result, output = self.call_check("--profile", str(profile))
+        self.assertEqual(result, 2)
+        self.assertEqual(self.target.read_bytes(), original)
+        self.assert_no_configuration_values(output)
+
+    def test_partial_profile_preserves_file_blanks_and_credentials_without_interpolation(self):
+        existing = {**gcp_fixture(), "DEMO_TOPIC_PREFIX": "", "DEMO_RUN_ID": "previous_run"}
+        self.save_fixture(existing)
+        supplied = {"FLINK_CATALOG": r"Synthetic ${PROFILE_EXPAND}\literal", "DEMO_RUN_ID": ""}
+        profile = self.write_profile_fixture(supplied)
+        public_prompts, secret_prompts, messages = [], [], []
+        def public(prompt):
+            public_prompts.append(prompt)
+            return ""
+        def secret(prompt):
+            secret_prompts.append(prompt)
+            return ""
+        with patch.dict(os.environ, {"PROFILE_EXPAND": "MUST_NOT_EXPAND"}):
+            self.assertEqual(setup.read_profile(profile), supplied)
+            result = setup.run_setup(self.base, profile=profile, ask=public, ask_secret=secret,
+                                     emit=messages.append, interactive=True, require_tableflow=True)
+        self.assertEqual(result, 0)
+        reread, _, _, _ = setup.read_settings(self.base)
+        self.assertEqual(reread, {**existing, **supplied})
+        self.assertEqual(reread["DEMO_TOPIC_PREFIX"], "")
+        prompted_fields = {prompt.split(" ", 1)[0] for prompt in public_prompts}
+        self.assertEqual(prompted_fields, set(VALID) - set(SECRET_FIELDS) - set(supplied))
+        self.assertEqual(len(secret_prompts), 8)
+        for field in SECRET_FIELDS:
+            self.assertNotIn(existing[field], "\n".join(public_prompts + secret_prompts + messages))
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ import uuid
 import warnings
 
 from dotenv import dotenv_values, set_key
+from dotenv.parser import parse_stream
 
 
 FIELDS = (
@@ -39,6 +40,10 @@ DEFAULT_FIELDS = frozenset({"CONFLUENT_CLOUD", "CONFLUENT_REGION", "DEMO_TOPIC_P
 REQUIRED_INITIAL = tuple(k for k in FIELDS if k not in TABLEFLOW_FIELDS | OPTIONAL_FIELDS)
 TARGET_NAME = ".env.confluent"
 TEMPLATE_NAME = ".env.confluent.example"
+REGION_PATTERNS = {
+    "aws": r"[a-z]{2,5}(?:-[a-z]+)+-\d+",
+    "gcp": r"[a-z]+(?:-[a-z]+)+\d+",
+}
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,10 @@ class Validation:
         return not self.missing and not self.malformed
 
 
+class ProfileError(ValueError):
+    """Messages contain only fixed text and setting names, never setting values."""
+
+
 def is_configured(value: str) -> bool:
     return bool(value.strip()) and not any(
         marker in value.lower() for marker in ("replace_me", "replace_with_", "your_")
@@ -61,6 +70,27 @@ def is_configured(value: str) -> bool:
 def _parse(text: str) -> dict[str, str]:
     # Interpolation would corrupt an opaque secret containing ${...}.
     return {k: v or "" for k, v in dotenv_values(stream=io.StringIO(text), interpolate=False).items()}
+
+
+def read_profile(path: Path) -> dict[str, str]:
+    """Read only allowlisted nonsecret fields; an empty assignment is explicit."""
+    try:
+        text = Path(path).expanduser().read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError):
+        raise ProfileError("Cannot read the profile as a local UTF-8 file.") from None
+    if any(binding.error for binding in parse_stream(io.StringIO(text))):
+        raise ProfileError("Profile dotenv syntax is invalid; no values were loaded.")
+    supplied = _parse(text)
+    secret_names = sorted(set(supplied) & SECRET_FIELDS)
+    if secret_names:
+        raise ProfileError("Profile must not contain credential fields: " + ", ".join(secret_names))
+    unknown_names = sorted(set(supplied) - set(FIELDS))
+    if unknown_names:
+        raise ProfileError("Unknown profile fields: " + ", ".join(unknown_names))
+    malformed = validate_values(supplied).malformed
+    if malformed:
+        raise ProfileError("Invalid profile fields: " + ", ".join(sorted(malformed)))
+    return supplied
 
 
 def _target(base_dir: Path) -> Path:
@@ -128,10 +158,13 @@ def validate_values(values: Mapping[str, str], require_tableflow: bool = False) 
         if value != value.strip() or any(character.isspace() for character in value) and key not in {"FLINK_CATALOG", "FLINK_DATABASE"}:
             malformed[key] = "WHITESPACE"
             continue
-        if key == "CONFLUENT_CLOUD" and value != "aws":
-            malformed[key] = "EXPECTED_AWS"
-        elif key == "CONFLUENT_REGION" and not re.fullmatch(r"[a-z]{2,5}(?:-[a-z]+)+-\d+", value):
-            malformed[key] = "REGION_SHAPE"
+        if key == "CONFLUENT_CLOUD" and value not in REGION_PATTERNS:
+            malformed[key] = "EXPECTED_AWS_OR_GCP"
+        elif key == "CONFLUENT_REGION":
+            provider = configured["CONFLUENT_CLOUD"]
+            patterns = [REGION_PATTERNS[provider]] if provider in REGION_PATTERNS else REGION_PATTERNS.values()
+            if not any(re.fullmatch(pattern, value) for pattern in patterns):
+                malformed[key] = "REGION_SHAPE"
         elif key == "CONFLUENT_ORG_ID":
             try:
                 if str(uuid.UUID(value)) != value.lower():
@@ -165,14 +198,21 @@ def validate_values(values: Mapping[str, str], require_tableflow: bool = False) 
                 r"/iceberg/catalog/organizations/([^/]+)/environments/(env-[A-Za-z0-9]+)/?",
                 parsed.path if parsed else "",
             )
-            if parsed is None or path_match is None or not re.fullmatch(r"tableflow\.[a-z0-9-]+\.aws\.confluent\.cloud", parsed.hostname or ""):
+            host_match = re.fullmatch(
+                r"tableflow\.([a-z0-9-]+)\.(aws|gcp)\.confluent\.cloud",
+                parsed.hostname if parsed else "",
+            )
+            if (parsed is None or path_match is None or host_match is None
+                    or not re.fullmatch(REGION_PATTERNS[host_match[2]], host_match[1])):
                 malformed[key] = "TABLEFLOW_HTTPS_CATALOG_ENDPOINT"
             else:
                 if is_configured(configured["CONFLUENT_ORG_ID"]) and path_match[1] != configured["CONFLUENT_ORG_ID"]:
                     malformed[key] = "ORGANIZATION_MISMATCH"
                 if is_configured(configured["CONFLUENT_ENV_ID"]) and path_match[2] != configured["CONFLUENT_ENV_ID"]:
                     malformed[key] = "ENVIRONMENT_MISMATCH"
-                if is_configured(configured["CONFLUENT_REGION"]) and parsed.hostname != f"tableflow.{configured['CONFLUENT_REGION']}.aws.confluent.cloud":
+                if is_configured(configured["CONFLUENT_CLOUD"]) and host_match[2] != configured["CONFLUENT_CLOUD"]:
+                    malformed[key] = "PROVIDER_MISMATCH"
+                if is_configured(configured["CONFLUENT_REGION"]) and host_match[1] != configured["CONFLUENT_REGION"]:
                     malformed[key] = "REGION_MISMATCH"
         elif key == "DEMO_TOPIC_PREFIX" and not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", value):
             malformed[key] = "TOPIC_PREFIX_SHAPE"
@@ -223,7 +263,7 @@ def write_settings(base_dir: Path, values: Mapping[str, str], *, original_bytes:
 
 
 def run_setup(base_dir: Path, *, ask=None, ask_secret=None, emit=print,
-              interactive=None, require_tableflow: bool = False) -> int:
+              interactive=None, require_tableflow: bool = False, profile: Path | None = None) -> int:
     if interactive is None:
         interactive = sys.stdin.isatty() and sys.stderr.isatty()
     if not interactive:
@@ -233,17 +273,28 @@ def run_setup(base_dir: Path, *, ask=None, ask_secret=None, emit=print,
     ask_secret = getpass.getpass if ask_secret is None else ask_secret
     try:
         values, sources, original, _ = read_settings(base_dir)
+        supplied = read_profile(profile) if profile is not None else {}
+        if profile is not None:
+            values.update(supplied)
+            sources.update({key: "profile" for key in supplied})
+            merged_check = validate_values(values, require_tableflow)
+            if set(merged_check.malformed) - SECRET_FIELDS:
+                emit("Invalid nonsecret profile/file settings; no credentials were requested or file changed.")
+                _report(values, sources, merged_check, emit)
+                return 2
+            emit("Loaded nonsecret profile fields: " + ", ".join(key for key in FIELDS if key in supplied))
         emit("Local setup only: no cloud requests or resource creation. Enter keeps an existing value; !clear removes one.")
+        emit("CONFLUENT_CLOUD accepts aws or gcp. Keep the region shown on your existing Kafka cluster.")
         emit("Use display names for FLINK_CATALOG / FLINK_DATABASE. Secret input is hidden.")
         for key in FIELDS:
-            if key in SECRET_FIELDS:
+            if key in SECRET_FIELDS or key in supplied:
                 continue
             current = values[key] if is_configured(values[key]) else ""
             if key == "TABLEFLOW_REST_URI" and not current:
                 prerequisite = ("CONFLUENT_CLOUD", "CONFLUENT_REGION", "CONFLUENT_ORG_ID", "CONFLUENT_ENV_ID")
                 check = validate_values(values)
                 if all(is_configured(values[k]) and k not in check.malformed for k in prerequisite):
-                    current = (f"https://tableflow.{values['CONFLUENT_REGION']}.aws.confluent.cloud"
+                    current = (f"https://tableflow.{values['CONFLUENT_REGION']}.{values['CONFLUENT_CLOUD']}.confluent.cloud"
                                f"/iceberg/catalog/organizations/{values['CONFLUENT_ORG_ID']}"
                                f"/environments/{values['CONFLUENT_ENV_ID']}")
                     sources[key] = "derived"
@@ -251,6 +302,12 @@ def run_setup(base_dir: Path, *, ask=None, ask_secret=None, emit=print,
             values[key] = "" if response == "!clear" else response.strip() if response else current
             if response:
                 sources[key] = "input"
+        if profile is not None:
+            merged_check = validate_values(values, require_tableflow)
+            if set(merged_check.malformed) - SECRET_FIELDS:
+                emit("Invalid nonsecret settings; no credentials were requested or file changed.")
+                _report(values, sources, merged_check, emit)
+                return 2
         for key in FIELDS:
             if key not in SECRET_FIELDS:
                 continue
@@ -276,17 +333,24 @@ def run_setup(base_dir: Path, *, ask=None, ask_secret=None, emit=print,
     except getpass.GetPassWarning:
         emit("Hidden secret input is unavailable; no configuration was saved.")
         return 2
+    except ProfileError as exc:
+        emit(str(exc))
+        return 2
 
 
 def main(argv=None, *, base_dir: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Validate saved file values only; ignores process environment; no prompts or network")
     parser.add_argument("--require-tableflow", action="store_true", help="Require Tableflow URI and credentials as well as initial fields")
+    parser.add_argument("--profile", type=Path, help="Import a local dotenv profile containing known nonsecret fields only; interactive setup only")
     args = parser.parse_args(argv)
+    if args.check and args.profile is not None:
+        print("--profile cannot be combined with --check; --check validates the saved file only.", file=sys.stderr)
+        return 2
     directory = Path(base_dir) if base_dir is not None else Path(__file__).resolve().parent
     try:
         if not args.check:
-            return run_setup(directory, require_tableflow=args.require_tableflow)
+            return run_setup(directory, require_tableflow=args.require_tableflow, profile=args.profile)
         _, _, original, _ = read_settings(directory)
         saved = _parse(original.decode("utf-8-sig")) if original is not None else {}
         values = {key: saved.get(key, "") for key in FIELDS}

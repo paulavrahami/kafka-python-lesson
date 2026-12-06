@@ -100,6 +100,19 @@ class NotebookConfigTests(unittest.TestCase):
         self.assertNotIn(secret, output)
         self.assertNotIn("must_not_substitute", output)
 
+    def test_long_run_names_fit_existing_transaction_prefix_and_stay_distinct(self):
+        names = []
+        for run_id in ("R" * 39 + "A", "R" * 39 + "B"):
+            namespace, _ = self.run_cell(self.root, {"DEMO_RUN_ID": run_id})
+            current = namespace["STATEMENT_NAMES"]
+            for name in current.values():
+                self.assertTrue(name.startswith("flinklab-iceberg3-"))
+                self.assertLessEqual(len(name), 63)
+                self.assertRegex(name, r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")
+                self.assertTrue(("_confluent-flink_" + name).startswith("_confluent-flink_flinklab-"))
+            names.append(current["stream"])
+        self.assertNotEqual(*names)
+
 
 if __name__ == "__main__":
     unittest.main()

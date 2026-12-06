@@ -1,7 +1,7 @@
 {
   "notebook": "03_confluent_kafka_flink_iceberg_HE.ipynb",
   "status": "PASS",
-  "seconds": 2.08,
+  "seconds": 1.11,
   "code_cells": 18,
   "executed_cells": 18,
   "python": "3.13.12",
@@ -9,21 +9,31 @@
   "jupyter_transport": "Not tested: this host disallows socket binding",
   "external_services": "Docker and Confluent Cloud not executed",
   "validation_date": "2026-12-06",
-  "scope": "Default local-only notebook path; no credentials or Confluent network requests",
-  "notebook_outputs": "Cleared in published notebook; execution verified on a temporary copy",
-  "config_regression_tests": {
+  "scope": "Local-only notebook execution using the existing GCP profile (nonsecret fields only); all live flags False; no Confluent or object-storage requests",
+  "profile_validation": "13 recognized nonsecret fields; no malformed fields; exactly the eight credential fields remain to be configured locally",
+  "notebook_outputs": "Cleared in published notebook; execution verified on a temporary copy with identical code cells",
+  "notebook_sha256": "e25ccca9c4643a713e8f69507999c7eae853fcfa9c97a80a96f5eba16dafb6fe",
+  "code_cells_sha256": "0615995033f7becde7b6146ff22c83acd0c5704ab7ad93fe58d369e6ec3a85e2",
+  "code_hash_method": "SHA-256 of code-cell sources joined with two newline characters, in notebook order",
+  "regression_tests": {
     "status": "PASS",
-    "count": 8,
-    "file": "tests/test_confluent_notebook_config.py",
-    "combined_count": 34
+    "combined_count": 54,
+    "command": "python -m unittest discover -s tests -p test_confluent*.py -v",
+    "files": [
+      {
+        "file": "tests/test_confluent_setup.py",
+        "count": 37
+      },
+      {
+        "file": "tests/test_confluent_notebook_config.py",
+        "count": 9
+      },
+      {
+        "file": "tests/test_confluent_gcp.py",
+        "count": 8
+      }
+    ],
+    "network": "No live cloud requests; GCS construction and REST boundaries tested with controlled doubles"
   },
-  "notebook_sha256": "138af0eed3edfe2fbec50309fe4b468af15ebc87196d3fc070f81feca06a9997",
-  "code_cells_sha256": "e7991b8ec043e5d513f6804ff911e88d8150a56267e0dc67ca6593328608ca86",
-  "setup_wizard_tests": {
-    "status": "PASS",
-    "count": 26,
-    "file": "tests/test_confluent_setup.py",
-    "network": "No cloud/network requests; calls guarded in tests"
-  },
-  "platform_scope": "Linux with Python 3.13.12; Windows interactive UI and live Confluent access not tested"
+  "platform_scope": "Linux with Python 3.13.12; Windows interactive UI and live end-to-end Confluent execution not tested"
 }
