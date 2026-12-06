@@ -1,5 +1,7 @@
 .venv/
 .env.confluent
+.env.confluent.*
+!.env.confluent.example
 .ipynb_checkpoints/
 lab_outputs/
 lab_runs/

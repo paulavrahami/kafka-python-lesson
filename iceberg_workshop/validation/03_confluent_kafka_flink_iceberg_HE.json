@@ -1,11 +1,29 @@
 {
   "notebook": "03_confluent_kafka_flink_iceberg_HE.ipynb",
   "status": "PASS",
-  "seconds": 1.07,
+  "seconds": 2.08,
   "code_cells": 18,
   "executed_cells": 18,
   "python": "3.13.12",
   "method": "Sequential in-process IPython execution",
   "jupyter_transport": "Not tested: this host disallows socket binding",
-  "external_services": "Docker and Confluent Cloud not executed"
+  "external_services": "Docker and Confluent Cloud not executed",
+  "validation_date": "2026-12-06",
+  "scope": "Default local-only notebook path; no credentials or Confluent network requests",
+  "notebook_outputs": "Cleared in published notebook; execution verified on a temporary copy",
+  "config_regression_tests": {
+    "status": "PASS",
+    "count": 8,
+    "file": "tests/test_confluent_notebook_config.py",
+    "combined_count": 34
+  },
+  "notebook_sha256": "138af0eed3edfe2fbec50309fe4b468af15ebc87196d3fc070f81feca06a9997",
+  "code_cells_sha256": "e7991b8ec043e5d513f6804ff911e88d8150a56267e0dc67ca6593328608ca86",
+  "setup_wizard_tests": {
+    "status": "PASS",
+    "count": 26,
+    "file": "tests/test_confluent_setup.py",
+    "network": "No cloud/network requests; calls guarded in tests"
+  },
+  "platform_scope": "Linux with Python 3.13.12; Windows interactive UI and live Confluent access not tested"
 }
