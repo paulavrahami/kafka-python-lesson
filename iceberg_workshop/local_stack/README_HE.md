@@ -28,6 +28,53 @@ docker compose -f local_stack/compose.yaml stop</pre>
 <p>הגישה מהמחשב משתמשת ב־<code>http://localhost:19000</code> עבור S3 וב־<code>http://localhost:19001</code> עבור מסוף MinIO. מיפויי Docker הם <code>127.0.0.1:19000:9000</code> ו־<code>127.0.0.1:19001:9001</code>. בתוך רשת Docker הכתובת נשארת <code>http://minio:9000</code>, ובדיקת הבריאות בתוך קונטיינר MinIO נשארת על פורט 9000.</p>
 <p>לאחר עדכון מגרסה שפורסמה על פורט 9000, עצרו את שירותי הסדנה, עדכנו מ־Git והפעילו מחדש את המחברת מתחילתה. המחברת תפעיל Compose עם המיפוי החדש ותיצור מחדש את הקונטיינר שהגדרתו השתנתה. עצירה שומרת את ה־volumes.</p>
 <p>אם בוחרים פורט מארח אחר, יש לעדכן גם את מיפוי ה־ports ב־Compose וגם את MINIO_URL במחברת. חיבור PyArrow להקמת ה־bucket נגזר כעת מ־MINIO_URL, כמו בדיקת המוכנות וחיבור PyIceberg.</p>
+<h2>Kafka: חיבור Windows, מוכנות Topic ושגיאות מסירה</h2>
+<p>Python מתחבר ל־<code>127.0.0.1:29092</code>. גם AdminClient וגם Producer
+משתמשים ב־<code>broker.address.family=v4</code>, בהתאם למיפוי הפורט ב־Docker.
+הגדרה זו חלה גם על הכתובת <code>localhost:29092</code> ש־Kafka מחזיר במטא־נתונים.
+משימת Flink ממשיכה להשתמש בכתובת הפנימית <code>kafka:9092</code>.</p>
+<p>המצב healthy של Kafka ב־Compose נבדק דרך החיבור הפנימי בקונטיינר. במחברת
+נבדקים גם מטא־נתונים מהמחשב, ולאחר יצירת Topic נבדקת מחיצה 0 עם Leader מוכר
+שנמצא ב־ISR. לפני כל אצווה חוזרת הבדיקה דרך אותו Producer שישלח את ההודעות.
+בדיקת המוכנות אינה מבצעת כתיבה ואינה מוכיחה שהמשלוח עצמו יצליח.</p>
+<p>לכל הודעה יש חלון מסירה של 30 שניות; flush מוגבל ל־35 שניות. הצלחה מחייבת
+אישור מסירה לכל הודעה, אפס שגיאות מסירה ותור ריק. שגיאות חיבור כלליות עשויות
+להיות זמניות; הן נרשמות לצורך אבחון, ואינן מבטלות אישורי מסירה שהתקבלו.</p>
+<p>בכל ניסיון משלוח נשמר דוח <code>kafka_batch_1.json</code> או
+<code>kafka_batch_2.json</code> בתיקיית <code>outputs/notebook02_&lt;RUN_ID&gt;</code>.
+הדוח כולל גרסאות client, כתובות brokers, Leader ו־ISR, מספר ההודעות שנכנסו לתור,
+אישורי מסירה, שגיאות מסירה ושגיאות חיבור. כשל מוכנות נשמר גם בקובץ
+<code>kafka_topic_not_ready.json</code>. הנתיב המלא מוצג בפלט התא.</p>
+<p><b>במקרה של _MSG_TIMED_OUT:</b> remaining=0 אינו מעיד על הצלחה; ייתכן שכל
+ההודעות יצאו מהתור עם שגיאה. ייתכן גם שהודעה נשמרה אך האישור לא התקבל בזמן.
+אין לאפס SENT_BATCHES ואין לשלוח שוב את אותה אצווה בהרצה הזאת. השאירו את ה־kernel
+פתוח, שמרו את הפלט והריצו את תא הניקוי לפני התחלת ריצה חדשה.</p>
+<h3>עדכון מ־Git אחרי כשל משלוח</h3>
+<ol>
+<li>במחברת הישנה, לפני איפוס kernel, הציגו ושמרו את RUN_ID, TOPIC ו־LOCAL_JOB_ID.
+בתא זמני הגדירו <code>STOP_STACK_AT_END=False</code>, ואז הריצו את תא הקוד של
+״שלב 17 — ביטול המשימה ועצירת השירותים״. ודאו שהמשימה במצב CANCELED ושה־session
+נסגר, ללא שגיאת cleanup. אם הניקוי נכשל, השאירו את ה־kernel פתוח לאבחון.</li>
+<li>שמרו את המחברת, כבו את ה־kernel וסגרו את לשונית המחברת. כך שמירה אוטומטית
+של הקובץ הישן לא תחליף את הקוד המעודכן.</li>
+<li>מתוך תיקיית iceberg_workshop ב־PowerShell הריצו את הפקודות הבאות. אם פקודה
+נכשלת, עצרו ובדקו את הפלט לפני המשך העדכון.</li>
+</ol>
+<pre dir="ltr" style="text-align:left">docker compose -f local_stack/compose.yaml stop
+git stash push -m "before-iceberg-kafka-fix" -- 02_local_kafka_flink_iceberg_HE.ipynb
+git pull --ff-only</pre>
+<p>ה־stash שומר את שינויי המחברת הישנה; אין להחיל אותו מיד על המחברת המעודכנת.
+outputs ו־volumes נשמרים. אין צורך ב־down -v או במחיקת נתונים.</p>
+<ol start="4">
+<li>פתחו את המחברת המעודכנת ב־kernel חדש. הגדירו RUN_LIVE_LOCAL=True,
+START_STACK_AUTOMATICALLY=True ו־STOP_STACK_AT_END=True, והריצו מההתחלה.
+לריצה זו ייווצרו RUN_ID, Topic ו־namespace חדשים.</li>
+</ol>
+<h3>בדיקות קוד ללא Docker</h3>
+<p>מתוך תיקיית iceberg_workshop אפשר להריץ
+<code>python -m unittest discover -s tests -p test_kafka_delivery.py -v</code>.
+הבדיקות משתמשות בלקוחות מדומים כדי לבדוק מוכנות, כשל מסירה, כשל באמצע הכנסת
+אצווה לתור ומניעת משלוח חוזר. הן אינן בדיקת רשת או אינטגרציה עם Kafka.</p>
 <h2>רכיבים מקובעים</h2>
 <table>
 <tr><th>רכיב</th><th>גרסה</th></tr>
@@ -47,6 +94,9 @@ docker compose -f local_stack/compose.yaml stop</pre>
 ושורות זהות לתוצאה הצפויה. כשל בבנייה, בחיבור או בקריאה מעלה שגיאה.</p>
 <h2>מקורות</h2>
 <ul>
+<li><a href="https://docs.confluent.io/platform/current/clients/librdkafka/html/md_CONFIGURATION.html">librdkafka: חיבור IPv4 והגבלות זמן</a></li>
+<li><a href="https://github.com/confluentinc/librdkafka/blob/master/INTRODUCTION.md">librdkafka: שגיאות מסירה ו־timeout</a></li>
+<li><a href="https://docs.confluent.io/platform/current/clients/confluent-kafka-python/html/index.html">Confluent Python: metadata, callbacks ו־flush</a></li>
 <li><a href="https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/deployment/resource-providers/standalone/docker/">Flink Docker</a></li>
 <li><a href="https://flink.apache.org/downloads/">התאמת Kafka connector 3.4.0 ל־Flink 1.20</a></li>
 <li><a href="https://iceberg.apache.org/docs/latest/flink-ddl/">Iceberg Flink catalog ו־DDL</a></li>

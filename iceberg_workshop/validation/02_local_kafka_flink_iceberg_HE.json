@@ -1,11 +1,42 @@
 {
   "notebook": "02_local_kafka_flink_iceberg_HE.ipynb",
   "status": "PASS",
-  "seconds": 0.6,
+  "seconds": 1.64,
   "code_cells": 17,
   "executed_cells": 17,
   "python": "3.13.12",
   "method": "Sequential in-process IPython execution",
   "jupyter_transport": "Not tested: this host disallows socket binding",
-  "external_services": "Docker and Confluent Cloud not executed"
+  "external_services": "Docker and Confluent Cloud not executed",
+  "notebook_source_sha256": "7324c0932919023d46027bc221f82f2f899cb22daadaf2f48694add4f86f778c",
+  "published_outputs": "Cleared; offline execution was verified on a copy with identical cell sources.",
+  "mock_client_tests": {
+    "status": "PASS",
+    "count": 18,
+    "python": "3.13.12",
+    "command": "python -m unittest discover -s tests -p test_kafka_delivery.py -v",
+    "scope": "Readiness, delivery acknowledgements, partial enqueue, timeout, interrupts, no automatic resend; no network"
+  },
+  "real_client_config": {
+    "status": "PASS",
+    "python": "3.13.12",
+    "python_client": "2.16.2",
+    "librdkafka": "2.16.0",
+    "notebook_schema": "valid",
+    "code_cells_compiled": 17,
+    "client_config": "Accepted by real AdminClient and Producer with empty bootstrap; no broker contacted",
+    "error_callback_api": {
+      "code": -192,
+      "name": "_MSG_TIMED_OUT",
+      "message": "KafkaError{code=_MSG_TIMED_OUT,val=-192,str=\"Local: Message timed out\"}",
+      "fatal": false,
+      "retriable": false
+    },
+    "docker_integration": "NOT RUN"
+  },
+  "preserved_minio_ports": {
+    "host_api": 19000,
+    "host_console": 19001,
+    "internal_api": 9000
+  }
 }
