@@ -4,6 +4,8 @@
 
 **להתחלה: [מדריך ההתקנה והמעבדות בעברית](README_HE.md).**
 
+**למחברת 3 המעודכנת:** פתחו את [המחברת בשם החדש — v2](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) ופעלו לפי [הוראות Windows ו־Cursor הקצרות](NOTEBOOK03_QUICKSTART_HE.md). שמרו אותה בתוך `iceberg_workshop` והשתמשו בקובץ `.env.confluent` הקיים בלי להחליפו. השם החדש מאפשר לשמור עותק ישן שערכתם; גם הקובץ בשם המקורי עודכן לאותו תוכן. אין צורך לדרוס שינויים מקומיים ב־Git כדי להשתמש בקובץ החדש.
+
 ## הורדה וסביבה נפרדת לסדנה
 
 ```powershell
@@ -22,7 +24,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 |---|---|---|
 | [01 — פורמטי קבצים](01_file_formats_HE.ipynb) | CSV, JSON, JSONL, Avro, Parquet ו־ORC; סכמה, קידוד, דחיסה וקריאה סלקטיבית | Python מקומי |
 | [02 — Kafka, Flink ו־Iceberg מקומיים](02_local_kafka_flink_iceberg_HE.ipynb) | שתי אצוות, טרנספורמציה רציפה, checkpoints ו־snapshots | Docker; [קובצי הסביבה](local_stack/README_HE.md) |
-| [03 — Confluent Cloud](03_confluent_kafka_flink_iceberg_HE.ipynb) | Kafka, Flink, Schema Registry ו־Tableflow לטבלת Iceberg | חשבון ושירותי Confluent Cloud |
+| [03 — Confluent Cloud, גרסה מתוקנת](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) | Kafka, Flink, Schema Registry ו־Tableflow לטבלת Iceberg | חשבון ושירותי Confluent Cloud; [התחלה מהירה](NOTEBOOK03_QUICKSTART_HE.md) |
 | [04 — Iceberg מתקדם](04_advanced_iceberg_HE.ipynb) | Partitioning ו־evolution, שינוי סכמה, time travel, upsert/delete ותחזוקת קבצים | Python מקומי; עצמאית ממחברות 2–3 |
 
 ## מה אומת בפועל
@@ -34,3 +36,5 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 - Jupyter transport לא נבדק במארח ההכנה, בשל מגבלת sockets. פלטי המחברות נלכדו מהרצת קוד אמיתית דרך IPython.
 
 למעבדה חיה, פעלו לפי ההכנות והדגלים המתוארים בכל מחברת וב־README_HE.md. קובץ `.env.confluent.example` מכיל placeholders בלבד; את המפתחות האישיים מזינים בקובץ המקומי המתואר במדריך.
+
+התיקון במחברת 3 מחליף GET מקדים שחסם יצירת statement בבקשת POST ל־compute pool המוגדר, שומר מעקב בתוך ה־kernel אחרי בקשה שתוצאתה אינה ודאית, ומדווח איזה subject נכשל בבדיקת Schema Registry. הוא אינו משנה הרשאות בחשבון ואינו מהווה אימות להרצה חיה מקצה לקצה.

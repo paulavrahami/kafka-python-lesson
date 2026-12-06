@@ -2,6 +2,8 @@
 
 המדריך מיועד ל־Windows, ל־Cursor ול־Python 3.13.12. המסלול הוא **Python → Kafka → Flink מנוהל → Kafka מעובד → Tableflow → Iceberg**. השתמשו במשאבים קיימים שמתאימים למסלול; מזהים, כתובות ומפתחות מועתקים מהחשבון שלכם. אין בחבילה פרטי חשבון או הוכחה לחיבור חי.
 
+אם כבר הגדרתם את החשבון, עברו ל־[התחלה מהירה במחברת 3 המתוקנת](NOTEBOOK03_QUICKSTART_HE.md). שמרו את `03_confluent_kafka_flink_iceberg_v2_HE.ipynb` בתוך `iceberg_workshop` והשתמשו ב־`.env.confluent` הקיים ללא העתקה או החלפה. המחברת בשם המקורי מעודכנת לאותו תוכן; השם החדש מאפשר לשמור את העותק הישן שערכתם.
+
 ## 1. המשאבים שצריכים להיות בחשבון
 
 - environment ובו אשכול Kafka עם **רשת ציבורית ב־AWS או ב־GCP**. השתמשו באשכול קיים מתאים; Basic או Standard מספיקים למעבדה. דוגמאות לאזורים שתומכים ב־Flink וב־Tableflow: ‏AWS ‏`us-east-1` ו־GCP ‏`us-east1`. אלה שמות שונים; העתיקו את ספק הענן והאזור האמיתיים של האשכול: [זמינות אזורים וסוגי אשכולות](https://docs.confluent.io/cloud/current/get-started/regions.html).
@@ -21,7 +23,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 .\.venv\Scripts\python.exe -m ipykernel install --user --name iceberg-labs-313 --display-name "Python 3.13.12 - Iceberg Labs"
 ```
 
-במחברת `03_confluent_kafka_flink_iceberg_HE.ipynb`, בחרו **Select Kernel → Python 3.13.12 - Iceberg Labs**, או את `.venv\Scripts\python.exe`. אין צורך להפעיל `Activate.ps1`. [UV ו־Jupyter](https://docs.astral.sh/uv/guides/integration/jupyter/).
+פתחו את `03_confluent_kafka_flink_iceberg_v2_HE.ipynb`, וב־**Select Kernel** בחרו את `.venv\Scripts\python.exe` או kernel רשום שמצביע אליו. שם התצוגה אינו קובע: אמתו בתא במחברת את `sys.executable`, את גרסת Python ואת טעינת הספריות לפי [בדיקת הסביבה הקצרה](NOTEBOOK03_QUICKSTART_HE.md). אין צורך להפעיל `Activate.ps1`. [UV ו־Jupyter](https://docs.astral.sh/uv/guides/integration/jupyter/).
 
 ## 3. הרשאות ומפתחות
 
@@ -70,7 +72,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 
 ## 5. אשף מקומי ובדיקת התצורה
 
-מתוך `iceberg_workshop`, הריצו:
+אם `.env.confluent` כבר הושלם, התחילו בפקודת `--check` בלבד ושמרו את ההגדרות הקיימות. להתקנה ראשונה או לעדכון פרטים, הריצו מתוך `iceberg_workshop`:
 
 ```powershell
 .\.venv\Scripts\python.exe .\setup_confluent.py
@@ -94,7 +96,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 ## 6. סדר ההרצה החיה במחברת
 
 1. ודאו שה־kernel הנכון נבחר. המחברת מוצאת את `.env.confluent` גם מתיקיית `iceberg_workshop` וגם משורש הפרויקט; תא התצורה מדפיס את הנתיב שנבחר. אם קיימים שני קבצים, בחרו אחד במפורש באמצעות משתנה הסביבה `ICEBERG_CONFLUENT_ENV_FILE`. אפשר להריץ תחילה את המסלול המקומי עם שלושת הדגלים `False`; הוא אינו מאמת חיבור חי.
-2. כשמוכנים לפעולות הענן, הגדירו בתא הבקרה הראשון:
+2. כשמוכנים לפעולות הענן, החליפו את ערכי הדגלים **בתא הבקרה הראשון עצמו**, ואז הריצו אותו. תא מוקדם נוסף לא יספיק, משום שתא הבקרה יגדיר את הדגלים מחדש:
 
    ```python
    RUN_LIVE_CLOUD = True
@@ -103,7 +105,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
    ```
 
 3. הריצו לפי הסדר עד שלב **8**: שני משפטי `CREATE TABLE` צריכים להגיע ל־`COMPLETED`. אם מעדיפים לבצע DDL ידנית ב־SQL Workspace, השאירו `ALLOW_CREATE_DEMO_TABLES=False` והריצו שם את שני המשפטים שהמחברת מציגה.
-4. שלב **9** בודק את סכמות המפתח והערך האמיתיות. שלב **10** מפעיל את ה־INSERT הרציף; המתינו ל־`RUNNING`. שלב **11** שולח את שני האירועים הראשונים ומחייב אישורי מסירה מ־Kafka.
+4. שלב **9** צריך להציג **ארבע סכמות**: מפתח וערך של raw ושל curated. שלב **10** מפעיל את ה־INSERT הרציף; המתינו ל־`RUNNING`. שלב **11** שולח את שני האירועים הראשונים ומחייב שני אישורי מסירה מ־Kafka.
 5. **עצרו בשלב 12 לביצוע ידני:** פתחו את הטופיק המעובד ששמו הודפס ב־`CURATED_TOPIC`, בחרו **Enable Tableflow → Apache Iceberg → Use Confluent storage** ואשרו בקונסולה. הפעילו על curated, לא על raw. [המסלול הרשמי](https://docs.confluent.io/cloud/current/topics/tableflow/get-started/quick-start-managed-storage.html).
 6. העתיקו את REST Catalog Endpoint והשלימו את זוג מפתחות Tableflow באמצעות האשף. הריצו `--check --require-tableflow`, ואז **רק את תא התצורה בשלב 3** במחברת כדי לטעון את העדכון. אין צורך ליצור טופיקים או לשלוח אירועים שוב. אם החלפתם מפתחות או URI אחרי שכבר נוצר חיבור ל־catalog, קראו `fresh_tableflow_catalog(force=True)` לפני התצפית הבאה.
 7. המשיכו לשלבים **13–14**. Tableflow מפרסם snapshots באופן אסינכרוני. אם חלון ההמתנה מסתיים, בדקו את מצב Tableflow בקונסולה והריצו שוב את **תא התצפית בלבד**. timeout אינו הוכחה לאובדן נתונים.
@@ -115,9 +117,9 @@ uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
 
 ## 7. סיום, מצב הריצה ועלויות
 
-**השאירו את ה־kernel פתוח עד לעצירת העבודה.** לפני סגירה, הריצו בתא נפרד `ALLOW_STOP_STREAM = True`, ואז את תא שלב **17** בלבד, כש־`RUN_LIVE_CLOUD` עדיין `True`. אמתו שה־statement של הריצה הגיע ל־`STOPPED`.
+**השאירו את ה־kernel פתוח עד לעצירת העבודה.** לפני סגירה, הריצו בתא נפרד `ALLOW_STOP_STREAM = True`, ואז את תא שלב **17** בלבד, כש־`RUN_LIVE_CLOUD` עדיין `True`. אמתו שה־statement של הריצה הגיע ל־`STOPPED`. אל תריצו שוב את תא הבקרה הראשון לצורך העצירה, משום שהוא מחזיר את דגל העצירה ל־`False`.
 
-המחברת זוכרת אישורי משלוח ומזהי ריצה בזיכרון ה־kernel. Restart Kernel מאבד את המעקב ואינו עוצר את העבודה בענן. אם אירע timeout במשלוח, אל תשלחו שוב אוטומטית ואל תאפסו את המצב; בדקו בקונסולה מה נקלט. אם ה־kernel כבר נסגר, מצאו ועצרו את ה־statement לפי שמו בקונסולת Flink לפני התחלת ריצה נוספת. חזרה לאותו `DEMO_RUN_ID` אינה משחזרת אישורי משלוח.
+המחברת זוכרת אישורי משלוח, ניסיונות יצירת statement ומזהי ריצה בזיכרון ה־kernel. Restart Kernel מאבד את המעקב ואינו עוצר את העבודה בענן. אם אירע timeout במשלוח או שתוצאת POST אינה ודאית, אל תנסו שוב אוטומטית ואל תאפסו את המצב; בדקו בקונסולה את הטופיק או את ה־statement לפי שמו. אם ה־kernel כבר נסגר, מצאו ועצרו את ה־statement הרציף לפי שמו בקונסולת Flink לפני התחלת ריצה נוספת. חזרה לאותו `DEMO_RUN_ID` אינה משחזרת אישורי משלוח.
 
 לאחר שסיימתם את הקריאות: השביתו Tableflow על הטופיק המעובד אם אינו נחוץ, ואז מחקו רק טופיקים, schemas ומפתחות ייעודיים למעבדה שאינכם צריכים. השבתת Tableflow עשויה להביא למחיקת נתונים מנוהלים בהמשך; אל תבצעו ניקוי על משאבים משותפים. [התנהגות Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html).
 

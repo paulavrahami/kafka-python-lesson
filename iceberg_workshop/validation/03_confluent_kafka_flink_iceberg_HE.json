@@ -1,39 +1,47 @@
 {
   "notebook": "03_confluent_kafka_flink_iceberg_HE.ipynb",
+  "revision": "2.0",
   "status": "PASS",
-  "seconds": 1.11,
+  "seconds": 1.3,
   "code_cells": 18,
   "executed_cells": 18,
   "python": "3.13.12",
-  "method": "Sequential in-process IPython execution",
-  "jupyter_transport": "Not tested: this host disallows socket binding",
-  "external_services": "Docker and Confluent Cloud not executed",
   "validation_date": "2026-12-06",
-  "scope": "Local-only notebook execution using the existing GCP profile (nonsecret fields only); all live flags False; no Confluent or object-storage requests",
-  "profile_validation": "13 recognized nonsecret fields; no malformed fields; exactly the eight credential fields remain to be configured locally",
-  "notebook_outputs": "Cleared in published notebook; execution verified on a temporary copy with identical code cells",
-  "notebook_sha256": "e25ccca9c4643a713e8f69507999c7eae853fcfa9c97a80a96f5eba16dafb6fe",
-  "code_cells_sha256": "0615995033f7becde7b6146ff22c83acd0c5704ab7ad93fe58d369e6ec3a85e2",
+  "method": "Sequential in-process IPython execution and unittest",
+  "scope": "All local-only notebook cells, synthetic nonsecret GCP profile, and mocked cloud API regressions",
+  "external_services": "No live Confluent, Kafka, Tableflow or object-storage requests; no Docker run",
+  "network_guard": "Offline HTTP/socket calls fail; regression transport uses controlled test doubles",
+  "notebook_outputs": "Cleared in both published notebooks; code executed directly from these sources",
+  "notebook_sha256": "8a3b395af2847b173fa60ba15f22485fa005af340140af12162f4b0cfa8a4cba",
+  "code_cells_sha256": "8420db60aa86a9dd9e8144534c2270adb540cbc02778b21e5b89423fcb36edce",
   "code_hash_method": "SHA-256 of code-cell sources joined with two newline characters, in notebook order",
+  "canonical_and_v2_identical": true,
   "regression_tests": {
     "status": "PASS",
-    "combined_count": 54,
-    "command": "python -m unittest discover -s tests -p test_confluent*.py -v",
+    "combined_count": 84,
+    "command": "python -m unittest discover -s tests -p 'test_confluent*.py' -v",
     "files": [
       {
-        "file": "tests/test_confluent_setup.py",
-        "count": 37
+        "file": "tests/test_confluent_flink_statements.py",
+        "count": 15
+      },
+      {
+        "file": "tests/test_confluent_gcp.py",
+        "count": 8
       },
       {
         "file": "tests/test_confluent_notebook_config.py",
         "count": 9
       },
       {
-        "file": "tests/test_confluent_gcp.py",
-        "count": 8
+        "file": "tests/test_confluent_schema_workflow.py",
+        "count": 15
+      },
+      {
+        "file": "tests/test_confluent_setup.py",
+        "count": 37
       }
-    ],
-    "network": "No live cloud requests; GCS construction and REST boundaries tested with controlled doubles"
+    ]
   },
-  "platform_scope": "Linux with Python 3.13.12; Windows interactive UI and live end-to-end Confluent execution not tested"
+  "platform_scope": "Linux Python 3.13.12; Windows kernel UI and live end-to-end cloud integration not tested"
 }
