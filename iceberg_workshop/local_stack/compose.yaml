@@ -64,8 +64,8 @@ services:
       MINIO_ROOT_USER: labadmin
       MINIO_ROOT_PASSWORD: labpassword123
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
     volumes:
       - minio-data:/data
     healthcheck:
