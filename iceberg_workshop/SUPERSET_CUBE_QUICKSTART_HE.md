@@ -213,6 +213,16 @@ docker compose -f polaris_stack/compose.yaml down --remove-orphans
 
 בלי `--live` מתקבל תכנון בלבד. בניגוד למחברת, בדיקת שורת הפקודה מנקה את שירותי הריצה בסיום, גם אם נכשל שלב, כדי להתאים להרצת CI. אין להריץ אותה במקביל למחברת חיה באותו stack.
 
+## הרצה חיה מאומתת — 12 בדצמבר 2026
+
+[הרצת GitHub Actions שהסתיימה בהצלחה](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/48992297267) בדקה את הקוד ב־commit `7d2e9213df50e33cc0e4dbd493237b8ef61d8b58`.
+
+נוצרו בפועל חיבור ל־Cube, Dataset, דשבורד וארבעה תרשימים שמורים. נתוני התרשימים השתנו מ־2 אירועים ו־2 פניות ייחודיות ל־5 אירועים ו־4 פניות ייחודיות. הסינון והפילוח תאמו ל־Cube REST, ל־SQL ישיר ב־Doris ול־Python. נבדקו גם התחברות ל־SQL API, דחיית סיסמה שגויה, הכותרות בעברית, snapshot חדש ואותו מופע Cube. 39 בדיקות הקוד עברו.
+
+הסטטוס שהתקבל הוא `LIVE_SUPERSET_CUBE_INTEGRATION_VERIFIED`. [תוצאות האימות המדויקות, כולל SQL וערכי התרשימים](validation/07_superset_cube_dashboard_HE.json), נשמרו לצד המחברת. מזהי snapshot נשמרו בתיעוד כמחרוזות כדי לשמר את כל הספרות גם בקריאה דרך JavaScript.
+
+הסביבה שנבדקה הייתה סביבת CI זמנית, והקונטיינרים שלה נעצרו בסיום. להרצה במחשב שלכם פעלו לפי השלבים במדריך. בדיקת הדשבורד הייתה דרך ה־API; עיון חזותי בדפדפן נשאר חלק מהתרגיל.
+
 ## מקורות
 
 - [Cube Core SQL API](https://docs.cube.dev/reference/core-data-apis/sql-api).

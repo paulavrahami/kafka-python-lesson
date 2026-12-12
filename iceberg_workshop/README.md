@@ -55,3 +55,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 ## אימות מחברת 6
 
 `RUN_LIVE_CUBE=False` מציג תכנון וחישובים מקומיים בלבד. במסלול החי המחברת בודקת את חיבור MySQL driver של Cube אל Doris בשלוש שאילתות: מדדים כוללים, פילוח לפי עדיפות וסינון לעדיפות גבוהה. כל תוצאה מושווית ל־Python ול־SQL ישיר; אחרי אצווה שנייה נדרש snapshot חדש ואותו מופע Cube, עם קריאה רעננה מפורשת. מונחי המודל בעברית נקראים מ־`/meta`. זוהי בדיקת התאימות של השאילתות המוגדרות במעבדה, ולא טענה למחבר Doris רשמי של Cube. [הוראות והיקף האימות](CUBE_DORIS_QUICKSTART_HE.md).
+
+## אימות החיבור של Superset
+
+[הבדיקה החיה של מחברת 7 עברה ב־12 בדצמבר 2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/48992297267): ארבעת התרשימים השמורים הושוו ל־Cube, ל־Doris ול־Python בשתי אצוות; התוצאה הסופית הייתה 5 אירועים ו־4 פניות ייחודיות. [דוח הראיות](validation/07_superset_cube_dashboard_HE.json) מפרט את השאילתות, התוצאות והיקף הבדיקה.

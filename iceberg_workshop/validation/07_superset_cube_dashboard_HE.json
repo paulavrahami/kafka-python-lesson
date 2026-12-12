@@ -1,0 +1,243 @@
+{
+  "notebook": "07_superset_cube_dashboard_HE.ipynb",
+  "validated_at_utc": "2026-12-12T15:43:17Z",
+  "runtime_commit": "7d2e9213df50e33cc0e4dbd493237b8ef61d8b58",
+  "ci": {
+    "provider": "GitHub Actions",
+    "runner": "ubuntu-24.04",
+    "python": "3.13",
+    "run_id": "48992297267",
+    "job_id": "150689411237",
+    "url": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/48992297267",
+    "conclusion": "success"
+  },
+  "unit_tests": {
+    "polaris": 14,
+    "cube": 15,
+    "superset": 10,
+    "total": 39,
+    "result": "passed"
+  },
+  "offline_notebook": {
+    "code_cells": 18,
+    "result": "passed",
+    "network_and_subprocess_calls_blocked": true
+  },
+  "live_report": {
+    "status": "LIVE_SUPERSET_CUBE_INTEGRATION_VERIFIED",
+    "run_id": "20261212_153804_089cbe",
+    "superset_version": "6.1.0",
+    "dashboard": {
+      "id": 1,
+      "dataset_id": 1,
+      "database_id": 1,
+      "url": "http://127.0.0.1:18088/superset/dashboard/1/",
+      "charts": {
+        "events": 1,
+        "tickets": 2,
+        "by_priority": 3,
+        "high_priority": 4
+      },
+      "business_titles": {
+        "event_count": "מספר אירועים תקינים",
+        "ticket_count": "מספר פניות ייחודיות באירועים"
+      },
+      "metric_expressions": {
+        "event_count": "MEASURE(\"event_count\")",
+        "ticket_count": "MEASURE(\"ticket_count\")"
+      }
+    },
+    "sql_probe": {
+      "status": "LIVE_SQL_AUTH_AND_QUERY_VERIFIED",
+      "invalid_password_rejected": true,
+      "cache_policy": "no-cache",
+      "rows": [
+        {
+          "event_count": 2,
+          "ticket_count": 2
+        }
+      ]
+    },
+    "verified_batches": {
+      "batch1": {
+        "status": "LIVE_SAVED_CHARTS_VERIFIED",
+        "batch": "batch1",
+        "snapshot_id": "2012655814625127380",
+        "cube_instance": {
+          "id": "411a2de2d60dbbf44928d1cf3918f4af917b1f6467736431e9411ab4f93a2123",
+          "started_at": "2026-12-12T15:40:51.884701415Z",
+          "running": true,
+          "restart_count": 0,
+          "run_id": "20261212_153804_089cbe"
+        },
+        "charts": {
+          "events": {
+            "chart_id": 1,
+            "case": "totals",
+            "rows": [
+              {
+                "event_count": 2
+              }
+            ],
+            "sql": "SELECT MEASURE(\"event_count\") AS event_count \nFROM public.\"TicketEvents\" \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          },
+          "tickets": {
+            "chart_id": 2,
+            "case": "totals",
+            "rows": [
+              {
+                "ticket_count": 2
+              }
+            ],
+            "sql": "SELECT MEASURE(\"ticket_count\") AS ticket_count \nFROM public.\"TicketEvents\" \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          },
+          "by_priority": {
+            "chart_id": 3,
+            "case": "by_priority",
+            "rows": [
+              {
+                "priority": "high",
+                "event_count": 1,
+                "ticket_count": 1
+              },
+              {
+                "priority": "low",
+                "event_count": 1,
+                "ticket_count": 1
+              }
+            ],
+            "sql": "SELECT priority AS priority, MEASURE(\"event_count\") AS event_count, MEASURE(\"ticket_count\") AS ticket_count \nFROM public.\"TicketEvents\" GROUP BY priority ORDER BY priority ASC \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          },
+          "high_priority": {
+            "chart_id": 4,
+            "case": "high_priority",
+            "rows": [
+              {
+                "event_count": 1,
+                "ticket_count": 1
+              }
+            ],
+            "sql": "SELECT MEASURE(\"event_count\") AS event_count, MEASURE(\"ticket_count\") AS ticket_count \nFROM public.\"TicketEvents\" \nWHERE priority IN ('high') \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          }
+        },
+        "freshness": {
+          "status": "BASELINE_ESTABLISHED"
+        },
+        "compared_with": [
+          "Cube REST no-cache",
+          "Doris direct SQL",
+          "independent Python"
+        ],
+        "dashboard_url": "http://127.0.0.1:18088/superset/dashboard/1/"
+      },
+      "batch2": {
+        "status": "LIVE_SAVED_CHARTS_VERIFIED",
+        "batch": "batch2",
+        "snapshot_id": "6226467662133741370",
+        "cube_instance": {
+          "id": "411a2de2d60dbbf44928d1cf3918f4af917b1f6467736431e9411ab4f93a2123",
+          "started_at": "2026-12-12T15:40:51.884701415Z",
+          "running": true,
+          "restart_count": 0,
+          "run_id": "20261212_153804_089cbe"
+        },
+        "charts": {
+          "events": {
+            "chart_id": 1,
+            "case": "totals",
+            "rows": [
+              {
+                "event_count": 5
+              }
+            ],
+            "sql": "SELECT MEASURE(\"event_count\") AS event_count \nFROM public.\"TicketEvents\" \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          },
+          "tickets": {
+            "chart_id": 2,
+            "case": "totals",
+            "rows": [
+              {
+                "ticket_count": 4
+              }
+            ],
+            "sql": "SELECT MEASURE(\"ticket_count\") AS ticket_count \nFROM public.\"TicketEvents\" \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          },
+          "by_priority": {
+            "chart_id": 3,
+            "case": "by_priority",
+            "rows": [
+              {
+                "priority": "high",
+                "event_count": 3,
+                "ticket_count": 3
+              },
+              {
+                "priority": "low",
+                "event_count": 1,
+                "ticket_count": 1
+              },
+              {
+                "priority": "medium",
+                "event_count": 1,
+                "ticket_count": 1
+              }
+            ],
+            "sql": "SELECT priority AS priority, MEASURE(\"event_count\") AS event_count, MEASURE(\"ticket_count\") AS ticket_count \nFROM public.\"TicketEvents\" GROUP BY priority ORDER BY priority ASC \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          },
+          "high_priority": {
+            "chart_id": 4,
+            "case": "high_priority",
+            "rows": [
+              {
+                "event_count": 3,
+                "ticket_count": 3
+              }
+            ],
+            "sql": "SELECT MEASURE(\"event_count\") AS event_count, MEASURE(\"ticket_count\") AS ticket_count \nFROM public.\"TicketEvents\" \nWHERE priority IN ('high') \n LIMIT 1000;\n\n",
+            "superset_cache_bypassed": true,
+            "cube_session_cache_policy": "no-cache"
+          }
+        },
+        "freshness": {
+          "status": "LIVE_CHART_FRESHNESS_VERIFIED",
+          "same_cube_process": true,
+          "snapshot_before": "2012655814625127380",
+          "snapshot_after": "6226467662133741370",
+          "chart_data_queried_before_rest_verification": true
+        },
+        "compared_with": [
+          "Cube REST no-cache",
+          "Doris direct SQL",
+          "independent Python"
+        ],
+        "dashboard_url": "http://127.0.0.1:18088/superset/dashboard/1/"
+      }
+    },
+    "scope": "Saved dashboard charts via actual Superset chart-data API, SQL auth, two batches, same Cube process",
+    "not_tested": [
+      "browser pixel rendering",
+      "production sizing",
+      "multi-user security",
+      "general MySQL dialect compatibility"
+    ]
+  },
+  "notes": [
+    "Iceberg snapshot identifiers are strings here to preserve all 64-bit digits in JavaScript readers.",
+    "CI containers were stopped after verification; notebook runs keep the dashboard available until CLEANUP_NOW=True.",
+    "The live check validates saved chart API data and SQL, not browser pixel rendering."
+  ]
+}
