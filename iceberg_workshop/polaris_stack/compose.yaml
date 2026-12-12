@@ -11,8 +11,8 @@ x-polaris-db: &polaris-db
 x-flink: &flink
   image: ai-iceberg-flink:1.20.3-iceberg1.9.2
   build:
-    context: ../local_stack
-    dockerfile: Dockerfile
+    context: .
+    dockerfile: Flink.Dockerfile
   volumes:
     - flink-state:/opt/flink/var
   environment:

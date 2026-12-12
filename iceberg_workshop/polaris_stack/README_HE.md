@@ -30,7 +30,7 @@
 | Trino | 484 | מנוע SQL נוסף |
 | MinIO | RELEASE.2025-10-15T17-29-55Z | אחסון אובייקטים תואם S3; נבנה ממקור מוצמד |
 
-תמונות Polaris, כלי הניהול, PostgreSQL, Kafka ו־Trino מוצמדות גם ל־digest. תמונות Flink ו־MinIO נבנות מאותם Dockerfiles מוצמדים ששימשו במחברת 02. אין שימוש בתג `latest`.
+תמונות Polaris, כלי הניהול, PostgreSQL, Kafka ו־Trino מוצמדות גם ל־digest. תמונת Flink נבנית מ־`Flink.Dockerfile` המקומי, עם אותן גרסאות ותמונת בסיס של מחברת 02 ועם ניסיונות חוזרים מוגבלים לשגיאות הורדה זמניות מ־Maven. תמונת MinIO נבנית מה־Dockerfile המוצמד של מחברת 02. אין שימוש בתג `latest`.
 
 ## כתובות מקומיות
 
