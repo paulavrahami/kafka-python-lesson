@@ -156,7 +156,7 @@ uv run --locked python scripts/kafka_docker.py stop
 
 <div dir="rtl" lang="he" align="right">
 <h2 dir="rtl" align="right">המשך הקורס — Apache Iceberg ופורמטי קבצים</h2>
-<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת חמש מחברות עם הסברים, קוד ותרגילים, כולל Polaris וקטלוג משותף ל־Flink ול־Trino.</p>
+<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת חמש מחברות עם הסברים, קוד ותרגילים, כולל Polaris וקטלוג משותף ל־Flink ול־Doris.</p>
 <ul dir="rtl">
 <li><a href="iceberg_workshop/01_file_formats_HE.ipynb">1. פורמטי קבצים: CSV, JSON, JSONL, Avro, Parquet ו־ORC</a></li>
 <li><a href="iceberg_workshop/02_local_kafka_flink_iceberg_HE.ipynb">2. Kafka ו־Flink אל Iceberg בסביבת Docker מקומית</a></li>
@@ -169,6 +169,6 @@ uv run --locked python scripts/kafka_docker.py stop
 
 <div dir="rtl" lang="he" align="right">
 <h2 dir="rtl" align="right">חדש — Polaris ושני מנועי שאילתות</h2>
-<p dir="rtl" align="right"><a href="iceberg_workshop/05_polaris_multi_engine_HE.ipynb"><strong>מחברת 5: Polaris, Flink ו־Trino</strong></a> ממשיכה את Kafka ו־Iceberg בסביבת Docker נפרדת. משימת Flink כותבת אירועים מ־Kafka, ושני המנועים קוראים את אותה טבלת Iceberg דרך Polaris. התרגיל כולל snapshots ובדיקת הרשאות קטלוג.</p>
+<p dir="rtl" align="right"><a href="iceberg_workshop/05_polaris_multi_engine_HE.ipynb"><strong>מחברת 5: Polaris, Flink ו־Doris</strong></a> ממשיכה את Kafka ו־Iceberg בסביבת Docker נפרדת. משימת Flink כותבת אירועים מ־Kafka, ושני המנועים קוראים את אותה טבלת Iceberg דרך Polaris. התרגיל כולל snapshots ובדיקת הרשאות קטלוג.</p>
 <p dir="rtl" align="right">התחילו ב־<a href="iceberg_workshop/POLARIS_QUICKSTART_HE.md">מדריך ההרצה ב־Windows, UV ו־Cursor</a>. אין צורך בחשבון ענן; מצב ברירת המחדל במחברת אינו מפעיל שירותים.</p>
 </div>

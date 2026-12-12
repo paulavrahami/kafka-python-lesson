@@ -1,17 +1,19 @@
-# מחברת 5 — Polaris, Flink ו־Trino
+# מחברת 5 — Polaris, Flink ו־Doris
 
 מחברת ההמשך: [05_polaris_multi_engine_HE.ipynb](05_polaris_multi_engine_HE.ipynb).
 
-נריץ סביבה מקומית ב־Docker שבה Kafka מזרים אירועים ל־Flink, ו־Flink כותב לטבלת Iceberg. **גם Flink במצב batch וגם Trino יקראו את אותה טבלה דרך Polaris.** נבדוק שתי אצוות, snapshots והרשאת קריאה בלבד.
+נריץ סביבה מקומית ב־Docker שבה Kafka מזרים אירועים ל־Flink, ו־Flink כותב לטבלת Iceberg. **גם Flink במצב batch וגם Doris יקראו את אותה טבלה דרך Polaris.** נבדוק שתי אצוות, snapshots והרשאת קריאה בלבד.
 
 הסביבה חדשה ומבודדת ממחברת 2: פרויקט Compose בשם `ai-polaris-lab`, רשת, volumes ופורטים נפרדים. אין העברה אוטומטית של טבלאות מהקטלוג הישן ואין צורך בחשבון Confluent או במפתחות ענן.
 
-### איך Trino קורא את הטבלה?
+### איך Doris קורא את הטבלה?
 
-1. **דרך Polaris:** מחבר Iceberg של Trino פונה לקטלוג עם זהות השירות. פעולת `LoadTable` בודקת הרשאות קטלוג ומחזירה את מטא־דאטה הטבלה ואת מיקומו. כך המנוע יודע איזה מצב טבלה הוא עומד לקרוא.
-2. **ישירות מ־MinIO:** לפי המטא־דאטה, Trino קורא את רשימות ה־manifests, קובצי ה־manifest וקובצי הנתונים הנדרשים. במעבדה הוא משתמש במפתחות MinIO קבועים שמוגדרים אצלו. קובצי הנתונים אינם מועברים דרך Polaris.
+Doris כולל Frontend ‏(FE) לתכנון השאילתה ולגישה לקטלוג, ו־Backend ‏(BE) לסריקת הנתונים ולביצוע החישוב. במעבדה שני הרכיבים רצים בשירות Docker אחד בשם `doris`.
 
-**שני החיבורים נדרשים למסלול השאילתה המוגדר כאן:** Polaris מספק פתרון טבלה והרשאות קטלוג; MinIO מספק גישה לקבצים והרשאות אחסון. המחברת מציגה גם תרשים ארכיטקטורה מלא וגם תרשים בקשה/תשובה ממוקד לקריאת Trino. המספור מתאר תלות לוגית; מטמון מטא־דאטה יכול לחסוך פניות חוזרות לקטלוג.
+1. **דרך Polaris:** מחבר Iceberg של Doris פונה לקטלוג עם זהות השירות. פעולת `LoadTable` בודקת הרשאות קטלוג ומחזירה את מטא־דאטה הטבלה ואת מיקומו. כך המנוע יודע איזה מצב טבלה הוא עומד לקרוא.
+2. **ישירות מ־MinIO:** לפי המטא־דאטה, Doris קורא את רשימות ה־manifests, קובצי ה־manifest וקובצי הנתונים הנדרשים. במעבדה הוא משתמש במפתחות MinIO קבועים שמוגדרים אצלו. קובצי הנתונים אינם מועברים דרך Polaris.
+
+**שני החיבורים נדרשים למסלול השאילתה המוגדר כאן:** Polaris מספק פתרון טבלה והרשאות קטלוג; MinIO מספק גישה לקבצים והרשאות אחסון. המחברת מציגה גם תרשים ארכיטקטורה מלא וגם תרשים בקשה/תשובה ממוקד לקריאת Doris. המספור מתאר תלות לוגית; מטמון מטא־דאטה יכול לחסוך פניות חוזרות לקטלוג.
 
 ## 1. מעדכנים את הקבצים מ־Git
 
@@ -34,6 +36,19 @@ cd kafka-python-lesson\iceberg_workshop
 ```
 
 שמרו יחד את המחברת ואת כל תיקיית `polaris_stack`. הורדת קובץ ה־Notebook בלבד אינה מספיקה להרצת Docker.
+
+אם כבר הרצתם גרסה קודמת של מעבדה 5, הפעילו תחילה את תא הניקוי שלה לפני אתחול ה־kernel.
+ההפעלה האוטומטית מסירה קונטיינרים שנותרו מהתצורה הקודמת באמצעות `--remove-orphans`,
+כדי לפנות גם את פורט `18080` ל־Doris. ה־volumes ונתוני המעבדה נשמרים.
+לאחר `git pull` הפעילו **Restart Kernel** והריצו את המחברת מההתחלה.
+
+לסביבה קודמת שעדיין רצה, ובפרט אם ה־kernel הקודם נסגר לפני ניקוי, בצעו עצירה חד־פעמית מתוך `iceberg_workshop` לפני ההרצה החדשה:
+
+```powershell
+docker compose -f polaris_stack/compose.yaml down --remove-orphans
+```
+
+כך נעצרת גם עבודת ה־Flink הישנה ומתפנים משאבי ההרצה. הפקודה שומרת את ה־volumes; אל תוסיפו `-v`.
 
 ## 2. מכינים kernel למחברת
 
@@ -90,7 +105,7 @@ RUN_LIVE_POLARIS = False
 
 ## 4. מכינים Docker
 
-פתחו Docker Desktop והמתינו שהמנוע יפעל. השתמשו ב־Linux containers וב־Compose v2. הסביבה כוללת כמה תהליכי Java, Kafka, MinIO ו־PostgreSQL; מומלץ להתחיל עם כ־10–12 GB זמינים ל־Docker, בהתאם למחשב ולשירותים אחרים שפועלים עליו. זו הערכת תכנון למעבדה, ולא סף שנמדד בכל מחשב.
+פתחו Docker Desktop והמתינו שהמנוע יפעל. השתמשו ב־Linux containers וב־Compose v2. הסביבה כוללת Flink, Kafka, Polaris, MinIO, PostgreSQL ו־Doris עם FE ו־BE; מומלץ להתחיל עם כ־12–16 GB זמינים ל־Docker, בהתאם למחשב ולשירותים אחרים שפועלים עליו. זו הערכת תכנון למעבדה, ולא סף שנמדד בכל מחשב.
 
 בטרמינל:
 
@@ -107,7 +122,8 @@ docker compose version
 | Polaris health | `http://127.0.0.1:18182` | שירות הניהול של Polaris | בדיקות זמינות |
 | Flink Web UI | `http://127.0.0.1:18081` | `http://jobmanager:8081` | משימות ו־checkpoints |
 | Flink SQL Gateway | `http://127.0.0.1:18083` | `http://sqlgateway:8083` | הגשת SQL |
-| Trino | `http://127.0.0.1:18080` | `http://trino:8080` | מנוע שאילתות שני |
+| Doris FE HTTP | `http://127.0.0.1:18080` | `http://doris:8030` | ממשק HTTP להגשת SQL ולתצפית |
+| Doris MySQL | `127.0.0.1:19030` | `doris:9030` | חיבור לקוח SQL בפרוטוקול MySQL |
 | MinIO API | `http://127.0.0.1:19020` | `http://minio:9000` | קבצי הנתונים והמטא־דאטה |
 | MinIO Console | `http://127.0.0.1:19021` | `http://minio:9001` | עיון באחסון |
 | Kafka | `127.0.0.1:39092` | `kafka:9092` | אירועים |
@@ -137,7 +153,7 @@ STOP_STACK_AT_END = False
 4. יצירת topic ו־namespace חדשים לריצה, וטבלת `ticket_events`.
 5. הגשת משימת Flink רציפה מ־Kafka אל Iceberg.
 6. פרסום אצווה ראשונה והמתנה ל־checkpoint ול־commit.
-7. קריאה סופית ב־Flink batch וקריאה ב־Trino, והשוואת הרשומות.
+7. רענון מטא־דאטה ב־Doris, קריאה סופית ב־Flink batch וקריאה ב־Doris, והשוואת כל הרשומות.
 8. פרסום אצווה נוספת, בדיקת snapshot חדש והשוואה נוספת.
 9. קריאה היסטורית ובדיקת הרשאת קריאה בלבד.
 10. הצגת דוח תוצאות וביטול משימת ההזרמה.
@@ -151,11 +167,11 @@ STOP_STACK_AT_END = False
 מתוך `iceberg_workshop`:
 
 ```powershell
-docker compose -f polaris_stack/compose.yaml up -d --build postgres polaris-bootstrap minio polaris kafka jobmanager taskmanager sqlgateway
+docker compose -f polaris_stack/compose.yaml up -d --build --remove-orphans postgres polaris-bootstrap minio polaris kafka jobmanager taskmanager sqlgateway
 docker compose -f polaris_stack/compose.yaml ps
 ```
 
-הפקודה מפעילה את שירותי הבסיס. Trino יופעל על ידי המחברת אחרי יצירת הקטלוג שלו. לאחר מכן הגדירו במחברת `START_STACK_AUTOMATICALLY=False`. המחברת עדיין תמתין למוכנות השירותים ותכין את רכיבי הריצה. ההורדה והבנייה הראשונות עשויות להימשך מספר דקות ודורשות אינטרנט; בניית Flink כוללת הורדת מחברים.
+הפקודה מפעילה את שירותי הבסיס. המחברת מפעילה את שירות `doris` אחרי הכנת Polaris, בודקת SQL זמין ו־Backend פעיל, ואז מכינה בו את הקטלוג החיצוני. בתמונת `apache/doris:all-in-one-4.1.5` יש FE ו־BE יחד. לאחר מכן הגדירו במחברת `START_STACK_AUTOMATICALLY=False`. המחברת עדיין תמתין למוכנות השירותים ותכין את רכיבי הריצה. ההורדה והבנייה הראשונות עשויות להימשך מספר דקות ודורשות אינטרנט; בניית Flink כוללת הורדת מחברים.
 
 ### אפשרות לאוטומציה
 
@@ -174,7 +190,7 @@ $env:POLARIS_LAB_LIVE = "1"
 
 - משימת Flink התחילה והשלימה checkpoint.
 - הטבלה קיבלה snapshot שניתן לקריאה.
-- Flink ו־Trino מחזירים רשומות זהות לתוצאה הצפויה אחרי כל אצווה.
+- Flink ו־Doris מחזירים רשומות זהות לתוצאה הצפויה אחרי כל אצווה.
 - לאחר האצווה השנייה נשמר snapshot שונה.
 - הקריאה ההיסטורית מחזירה את רשומות האצווה הראשונה.
 - בדיקת הקריאה מצליחה בזהות המוגבלת, ופעולת הכתיבה שנבדקת נדחית בשל הרשאה.
@@ -183,7 +199,7 @@ $env:POLARIS_LAB_LIVE = "1"
 
 ### גבול בדיקת ההרשאות
 
-המעבדה בודקת **הרשאות קטלוג**. מנועי הבסיס משתמשים בזהות המנהל המקומית כדי לפשט את ההקמה; בדיקת ההרשאות יוצרת זהות נפרדת לקריאה בלבד. בסביבה ארגונית יש להגדיר לכל מנוע זהות והרשאות משלו. מפתחות האחסון המקומיים מאפשרים ללקוחות גישה ל־MinIO, ולכן בדיקת RBAC זו אינה מוכיחה חסימה של גישה ישירה לקבצים. בסביבה ארגונית צריך לתכנן גם הרשאות אחסון, ובתצורות נתמכות אפשר להשתמש ב־Credential Vending. Iceberg snapshots ותמיכה ב־time travel הם יכולות של פורמט הטבלה ושל המנוע; אין לייחס אותן ל־Polaris בלבד.
+המעבדה בודקת **הרשאות קטלוג**. מנועי הבסיס משתמשים בזהות המנהל המקומית כדי לפשט את ההקמה; בדיקת ההרשאות יוצרת זהות נפרדת לקריאה בלבד. בסביבה ארגונית יש להגדיר לכל מנוע זהות והרשאות משלו. מפתחות האחסון המקומיים מאפשרים ללקוחות גישה ל־MinIO, ולכן בדיקת RBAC זו אינה מוכיחה חסימה של גישה ישירה לקבצים. בסביבה ארגונית צריך לתכנן גם הרשאות אחסון, ובתצורות נתמכות אפשר להשתמש ב־Credential Vending. בדיקת ההרשאות פונה ישירות ל־Polaris עם זהות קריאה נפרדת; היא אינה משנה את משתמש ה־SQL של Doris. Iceberg snapshots ותמיכה ב־time travel הם יכולות של פורמט הטבלה ושל המנוע; אין לייחס אותן ל־Polaris בלבד.
 
 ## 7. אבחון ללא שליחה חוזרת
 
@@ -191,7 +207,7 @@ $env:POLARIS_LAB_LIVE = "1"
 docker compose -f polaris_stack/compose.yaml ps
 docker compose -f polaris_stack/compose.yaml logs --tail 100 polaris
 docker compose -f polaris_stack/compose.yaml logs --tail 100 jobmanager taskmanager
-docker compose -f polaris_stack/compose.yaml logs --tail 100 trino
+docker compose -f polaris_stack/compose.yaml logs --tail 100 doris
 docker compose -f polaris_stack/compose.yaml logs --tail 100 kafka
 ```
 
@@ -206,7 +222,8 @@ docker compose -f polaris_stack/compose.yaml logs --tail 100 kafka
 | Polaris מחזיר 401 | בדקו אימות וזהות; אין להחליף token מקומי במפתח Confluent |
 | Polaris מחזיר 403 בשלב שאמור להצליח | בדקו תפקידים והרשאות לקטלוג ול־namespace הנוכחיים |
 | אין שורות אחרי שליחה | בדקו Flink job, checkpoints, לוגי sink וגישה לאחסון לפני ששולחים שוב |
-| Trino רואה טבלה אך לא קורא קבצים | בדקו כתובת MinIO מתוך Docker והרשאות אחסון |
+| Doris רואה טבלה אך לא קורא קבצים | בדקו Backend פעיל, כתובת MinIO מתוך Docker והרשאות אחסון |
+| Doris מציג את מצב הטבלה הקודם | העזר מבצע `REFRESH TABLE` לפני הבדיקה; ודאו שהקריאה משתמשת בשם הטבלה והריצה הנכונים |
 | תוצאות שונות בין המנועים | בדקו שההרצה קוראת את אותו namespace ושפרסום ה־snapshot הושלם |
 | מספר שורות גדול מהצפוי | בדקו האם אצווה פורסמה שוב; התחילו ריצה חדשה אחרי ניקוי |
 
@@ -231,10 +248,10 @@ docker compose -f polaris_stack/compose.yaml down
 - [סרטון ההיכרות שנבחר לשיעור](https://www.youtube.com/watch?v=hImJk7DCbSE)
 - [Apache Polaris](https://polaris.apache.org/)
 - [Polaris עם Flink](https://polaris.apache.org/guides/flink/)
-- [Polaris עם Trino](https://polaris.apache.org/guides/trino/)
+- [Polaris עם Doris](https://doris.apache.org/docs/4.x/lakehouse/metastores/iceberg-rest/#example-configurations)
 - [Iceberg specification](https://iceberg.apache.org/spec/)
 - [Flink SQL Gateway](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/dev/table/sql-gateway/overview/)
-- [Trino Iceberg connector](https://trino.io/docs/current/connector/iceberg.html)
+- [Doris Iceberg connector](https://doris.apache.org/docs/4.x/lakehouse/catalogs/iceberg-catalog/)
 - [Polaris Credential Vending](https://polaris.apache.org/releases/1.9.1/vended-credentials/)
 - [UV עם Jupyter](https://docs.astral.sh/uv/guides/integration/jupyter/)
 

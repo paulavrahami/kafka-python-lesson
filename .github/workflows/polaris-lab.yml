@@ -1,4 +1,4 @@
-name: Polaris workshop integration
+name: Polaris workshop integration with Doris
 
 on:
   push:
@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Prepare the disposable runner for Doris
+        run: sudo sysctl -w vm.max_map_count=2000000
       - name: Validate Docker configuration
         run: docker compose -f polaris_stack/compose.yaml config --quiet
       - name: Check Python and helper behavior
@@ -36,7 +38,7 @@ jobs:
           python -m unittest discover -s tests -p test_polaris_lab.py -v
       - name: Build the isolated lab images
         run: docker compose -f polaris_stack/compose.yaml build
-      - name: Run the live two-engine demonstration
+      - name: Verify Flink and Doris against the shared Polaris catalog
         run: python polaris_stack/smoke_test.py --live --no-build --output-dir outputs/polaris_ci
       - name: Save service logs
         if: always()

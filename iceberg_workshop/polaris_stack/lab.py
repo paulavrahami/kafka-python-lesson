@@ -1,4 +1,4 @@
-"""Notebook 05: Polaris + Kafka + Flink + Trino, using only the standard library.
+"""Notebook 05: Polaris + Kafka + Flink + Doris, using only the standard library.
 
 No network or Docker calls occur at import or when ``live=False``. Live observations
 are never replaced by simulated successes. Local credentials below are deliberately
@@ -6,6 +6,7 @@ public workshop credentials; this Compose stack publishes only localhost ports.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -22,14 +23,17 @@ from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 FIELDS = ("event_id", "ticket_id", "event_time_ms", "status", "priority")
-VERSIONS = {"Polaris": "1.9.1", "PostgreSQL": "17.7", "Trino": "484",
+VERSIONS = {"Polaris": "1.9.1", "PostgreSQL": "17.7", "Apache Doris": "4.1.5",
             "Flink": "1.20.3", "Iceberg Flink runtime": "1.9.2", "Kafka": "3.9.1",
             "MinIO source": "RELEASE.2025-10-15T17-29-55Z"}
 PORTS = {"polaris": ("POLARIS_API_PORT", 18181), "health": ("POLARIS_HEALTH_PORT", 18182),
          "flink": ("POLARIS_FLINK_PORT", 18081), "gateway": ("POLARIS_GATEWAY_PORT", 18083),
-         "trino": ("POLARIS_TRINO_PORT", 18080), "minio": ("POLARIS_MINIO_PORT", 19020),
+         "doris": ("POLARIS_DORIS_HTTP_PORT", 18080),
+         "doris_mysql": ("POLARIS_DORIS_MYSQL_PORT", 19030),
+         "minio": ("POLARIS_MINIO_PORT", 19020),
          "minio_console": ("POLARIS_MINIO_CONSOLE_PORT", 19021),
          "kafka": ("POLARIS_KAFKA_PORT", 39092)}
+DORIS_HTTP_ROW_LIMIT = 10000
 
 
 def sample_batches():
@@ -63,6 +67,50 @@ def canonical_rows(rows):
     if len(set(ids)) != len(ids):
         raise AssertionError(f"Duplicate event IDs in result: {ids}")
     return sorted(result, key=lambda row: row["event_id"])
+
+
+def doris_result_rows(response, row_limit=DORIS_HTTP_ROW_LIMIT):
+    """Decode the buffered Doris 4.1 HTTP result, rejecting ambiguous truncation.
+
+    The API has a server-side row cap and does not return a continuation token.
+    A result at the requested boundary cannot prove completeness, so it fails.
+    Integer columns are normalized without passing BIGINT values through float.
+    """
+    if not isinstance(response, dict) or type(response.get("code")) is not int or response["code"] != 0:
+        raise RuntimeError("Doris SQL failed: " + json.dumps(response, ensure_ascii=False)[:3000])
+    result = response.get("data")
+    if not isinstance(result, dict):
+        raise RuntimeError("Doris SQL response omitted its result object")
+    if result.get("type") == "exec_status":
+        return []
+    if result.get("type") != "result_set":
+        raise RuntimeError(f"Unknown Doris SQL result type: {result.get('type')!r}")
+    columns, rows = result.get("meta"), result.get("data")
+    if (not isinstance(columns, list) or not isinstance(rows, list)
+            or any(not isinstance(col, dict) or not isinstance(col.get("name"), str)
+                   or not isinstance(col.get("type"), str) for col in columns)):
+        raise RuntimeError("Doris SQL response has malformed result metadata")
+    names = [col["name"] for col in columns]
+    if len(set(names)) != len(names):
+        raise RuntimeError("Doris SQL returned duplicate column names; use explicit aliases")
+    if any(not isinstance(row, list) or len(row) != len(names) for row in rows):
+        raise RuntimeError("Doris result fields do not match the returned columns")
+    if len(rows) >= row_limit:
+        raise RuntimeError(f"Doris HTTP result reached the {row_limit}-row limit; completeness cannot be verified")
+    integer_types = {"TINYINT", "SMALLINT", "INT", "INTEGER", "BIGINT", "LARGEINT"}
+    records = []
+    for row in rows:
+        record = {}
+        for col, value in zip(columns, row):
+            column_type = col["type"].upper().split("(", 1)[0].split()[0]
+            if value is not None and column_type in integer_types:
+                if type(value) is int or isinstance(value, str) and re.fullmatch(r"-?\d+", value):
+                    value = int(value)
+                else:
+                    raise RuntimeError(f"Doris returned a non-integral value for {col['name']}")
+            record[col["name"]] = value
+        records.append(record)
+    return records
 
 
 class LabHTTPError(RuntimeError):
@@ -184,8 +232,9 @@ class PolarisLab:
         self.namespace, self.topic, self.table = "lab_" + self.run_id, "polaris_tickets_" + self.run_id, "ticket_events"
         self.catalog, self.bucket = "workshop", "polaris-warehouse"
         self.config = {name + "_url": "http://127.0.0.1:" + str(int(os.getenv(env, default)))
-                       for name, (env, default) in PORTS.items() if name != "kafka"}
+                       for name, (env, default) in PORTS.items() if name not in {"kafka", "doris_mysql"}}
         self.config["kafka_bootstrap"] = "127.0.0.1:" + str(int(os.getenv("POLARIS_KAFKA_PORT", 39092)))
+        self.config["doris_mysql"] = "127.0.0.1:" + str(int(os.getenv("POLARIS_DORIS_MYSQL_PORT", 19030)))
         self.config.update(project="ai-polaris-lab", catalog=self.catalog, namespace=self.namespace,
                            table=self.table, topic=self.topic, storage="s3://" + self.bucket + "/")
         self.compose = ["docker", "compose", "--project-name", "ai-polaris-lab", "-f", str(self.folder / "compose.yaml")]
@@ -215,9 +264,10 @@ class PolarisLab:
     def plan(self):
         return {"status": "PLAN_ONLY", "live": self.live, "run_id": self.run_id,
                 "versions": VERSIONS, "config": self.config, "source_events": [5, 4],
-                "expected_iceberg_rows": [2, 5], "query_engines": ["Flink SQL (batch)", "Trino SQL"],
+                "expected_iceberg_rows": [2, 5], "query_engines": ["Flink SQL (batch)", "Apache Doris SQL"],
                 "storage_credentials": "static local demo credentials; RBAC demonstration is at the catalog boundary",
-                "persistence": "PostgreSQL catalog + separate MinIO/Kafka/Flink volumes"}
+                "persistence": "PostgreSQL catalog + separate MinIO/Kafka/Flink/Doris volumes",
+                "doris_storage": "external Iceberg catalog; no copy into Doris internal tables"}
 
     def _command(self, args, label, timeout=120, input_text=None):
         if not self.live:
@@ -259,11 +309,12 @@ class PolarisLab:
             raise RuntimeError("Docker is not on PATH. Start Docker Desktop with Linux containers.")
         self._command(["docker", "version", "--format", "{{.Server.Version}}"], "docker_version", 30)
         self._command(self.compose + ["config", "--quiet"], "compose_config", 30)
-        # Trino is started after its Polaris catalog exists (bootstrap()).
-        args = self.compose + ["up", "-d"] + (["--build"] if build else [])
+        # Doris starts after its Polaris catalog exists (bootstrap()). Removing
+        # this project's obsolete services also frees ports after a lab upgrade.
+        args = self.compose + ["up", "-d", "--remove-orphans"] + (["--build"] if build else [])
         args += ["postgres", "polaris-bootstrap", "minio", "polaris", "kafka", "jobmanager", "taskmanager", "sqlgateway"]
         self._command(args, "compose_start", 2400)
-        return {"status": "STARTED", "project": "ai-polaris-lab", "trino": "starts after catalog bootstrap"}
+        return {"status": "STARTED", "project": "ai-polaris-lab", "doris": "starts after catalog bootstrap"}
 
     def _wait_http(self, url, timeout=240):
         deadline, last = time.monotonic() + timeout, None
@@ -362,11 +413,28 @@ class PolarisLab:
                   {"grant": {"type": "catalog", "privilege": "CATALOG_MANAGE_CONTENT"}})
         self._api("PUT", base + f"/principal-roles/service_admin/catalog-roles/{self.catalog}",
                   {"catalogRole": {"name": "catalog_admin"}})
-        self._command(self.compose + ["up", "-d", "trino"], "trino_start", 180)
-        self._wait_http(self.config["trino_url"] + "/v1/info", 240)
+        # The image health check verifies both FE and BE, including registration.
+        self._command(self.compose + ["up", "-d", "--wait", "--wait-timeout", "300", "doris"], "doris_start", 600)
+        self._wait_http(self.config["doris_url"] + "/api/health", 60)
+        frontends = self.doris_query("SHOW FRONTENDS")
+        backends = self.doris_query("SHOW BACKENDS")
+        alive_fe = [row for row in frontends if str(row.get("Alive")).lower() in {"true", "1"}
+                    and str(row.get("Join")).lower() in {"true", "1"}]
+        alive_be = [row for row in backends if str(row.get("Alive")).lower() in {"true", "1"}]
+        if len(alive_fe) != 1 or len(alive_be) != 1:
+            raise RuntimeError(f"Doris requires one joined live FE and one live BE: {frontends!r}; {backends!r}")
+        self.doris_query(self.sql_plan()["doris_catalog"])
+        properties = {row["Key"]: row["Value"] for row in self.doris_query("SHOW CATALOG lake")}
+        required = {"type": "iceberg", "iceberg.catalog.type": "rest", "warehouse": self.catalog,
+                    "iceberg.rest.uri": "http://polaris:8181/api/catalog", "s3.endpoint": "http://minio:9000"}
+        if any(properties.get(key) != value for key, value in required.items()):
+            raise RuntimeError("Existing Doris lake catalog has different connection settings; refusing to replace it")
+        self.doris_query("REFRESH CATALOG lake")
         self._bootstrapped = True
         return self._record("bootstrap", {"status": "LIVE_BOOTSTRAPPED", "catalog": self.catalog,
-                                           "bucket": self.bucket, "persistence": "PostgreSQL", "credential_vending": False})
+                                           "bucket": self.bucket, "persistence": "PostgreSQL", "credential_vending": False,
+                                           "doris": {"alive_frontends": len(alive_fe), "alive_backends": len(alive_be),
+                                                     "catalog": "lake", "storage": "external Iceberg on MinIO"}})
 
     def sql_plan(self):
         catalog = """CREATE CATALOG lake WITH (
@@ -396,9 +464,11 @@ FROM raw_tickets
 WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
  AND LOWER(TRIM(status)) IN ('open','assigned')
  AND LOWER(TRIM(priority)) IN ('low','medium','high')"""
+        query = f"SELECT {', '.join(FIELDS)} FROM {table} ORDER BY event_id"
         return {"catalog": catalog, "namespace": f"CREATE DATABASE lake.{self.namespace}",
                 "source": source, "sink": sink, "insert": insert,
-                "query": f"SELECT {', '.join(FIELDS)} FROM {table} ORDER BY event_id"}
+                "query": query, "doris_query": query,
+                "doris_catalog": (self.folder / "doris" / "catalog.sql").read_text(encoding="utf-8")}
 
     def _new_session(self, mode):
         session = SQLGateway(self.config["gateway_url"])
@@ -501,31 +571,23 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
         self._record("kafka_delivery", self._kafka_batches)
         return self._kafka_batches[name]
 
-    def trino_query(self, sql, timeout=180):
+    def doris_query(self, sql, timeout=180):
+        """Execute one SQL statement via Doris FE's buffered HTTP API.
+
+        The HTTP request has a bounded client timeout; transport failures do not
+        imply that a submitted server-side statement was cancelled.
+        """
         if not self.live:
-            raise RuntimeError("trino_query is a live operation; use sql_plan() offline")
-        base = self.config["trino_url"]
-        headers = {"X-Trino-User": "workshop", "X-Trino-Source": "polaris-notebook05",
-                   "Content-Type": "text/plain; charset=utf-8"}
-        page = http("POST", base + "/v1/statement", data=sql, headers=headers)
-        deadline, rows, columns = time.monotonic() + timeout, [], []
-        next_uri = None
-        while True:
-            if page.get("error"):
-                raise RuntimeError("Trino SQL: " + json.dumps(page["error"], ensure_ascii=False)[:3000])
-            columns = page.get("columns") or columns
-            rows.extend(page.get("data", []))
-            next_uri = page.get("nextUri")
-            if not next_uri:
-                names = [col["name"] for col in columns]
-                if any(not isinstance(row, list) or len(row) != len(names) for row in rows):
-                    raise RuntimeError("Trino result fields do not match the returned columns")
-                return [dict(zip(names, row)) for row in rows]
-            if time.monotonic() >= deadline:
-                http("DELETE", same_service_url(base, next_uri, internal_host="trino:8080"), headers=headers)
-                raise TimeoutError("Trino query timed out and was cancelled")
-            time.sleep(0.2)
-            page = http("GET", same_service_url(base, next_uri, internal_host="trino:8080"), headers=headers)
+            raise RuntimeError("doris_query is a live operation; use sql_plan() offline")
+        headers = {"Authorization": "Basic " + base64.b64encode(b"root:").decode("ascii"),
+                   "X-Doris-Stream": "false"}
+        response = http("POST", self.config["doris_url"] + "/api/query/default_cluster/information_schema",
+                        payload={"stmt": sql, "is_sync": True, "limit": DORIS_HTTP_ROW_LIMIT},
+                        headers=headers, timeout=timeout)
+        return doris_result_rows(response)
+
+    def _refresh_doris_table(self):
+        self.doris_query(f"REFRESH TABLE lake.{self.namespace}.{self.table}")
 
     def inspect_table(self):
         if not self.live:
@@ -547,24 +609,25 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
         query = self.sql_plan()["query"]
         while time.monotonic() < deadline:
             self._job_state()
-            trino = canonical_rows(self.trino_query(query))
+            self._refresh_doris_table()
+            doris = canonical_rows(self.doris_query(query))
             meta = self.inspect_table()
             if meta["format_version"] != 2:
                 raise AssertionError("This exercise requires Iceberg format-version=2")
             checkpoints = http("GET", self.config["flink_url"] + f"/jobs/{self.job_id}/checkpoints")
             completed = int(checkpoints.get("counts", {}).get("completed", 0))
-            last = {"rows": len(trino), "snapshot_id": meta["snapshot_id"], "completed_checkpoints": completed}
-            if trino == expected and meta["snapshot_id"] and meta["snapshot_id"] != previous_snapshot and completed > 0:
+            last = {"rows": len(doris), "snapshot_id": meta["snapshot_id"], "completed_checkpoints": completed}
+            if doris == expected and meta["snapshot_id"] and meta["snapshot_id"] != previous_snapshot and completed > 0:
                 flink = canonical_rows(self.read_session.execute(query)["rows"])
                 if flink != expected:
                     raise AssertionError(f"Flink and expected rows differ: {flink!r} != {expected!r}")
-                result = {"status": "LIVE_TWO_ENGINES_VERIFIED", "flink_rows": flink, "trino_rows": trino,
+                result = {"status": "LIVE_TWO_ENGINES_VERIFIED", "flink_rows": flink, "doris_rows": doris,
                           "snapshot_id": meta["snapshot_id"], "table_uuid": meta["table_uuid"],
                           "metadata_location": meta["metadata_location"], "completed_checkpoints": completed}
                 self._comparisons.append(result)
                 return self._record("comparison_" + str(len(self._comparisons)), result)
-            if any(row not in expected for row in trino):
-                raise AssertionError(f"Unexpected committed data: {trino!r}")
+            if any(row not in expected for row in doris):
+                raise AssertionError(f"Unexpected committed data: {doris!r}")
             time.sleep(2)
         raise TimeoutError(f"Exact data not committed after {timeout}s; last observation: {last}")
 
@@ -573,10 +636,11 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             return self._skip("time_travel")
         snapshot_id = int(snapshot_id)
         sql = f"SELECT {', '.join(FIELDS)} FROM lake.{self.namespace}.{self.table} FOR VERSION AS OF {snapshot_id} ORDER BY event_id"
-        rows = canonical_rows(self.trino_query(sql))
+        self._refresh_doris_table()
+        rows = canonical_rows(self.doris_query(sql))
         if rows != canonical_rows(expected_rows):
             raise AssertionError("Historical snapshot rows differ from the expected first batch")
-        self._history = {"status": "LIVE_TIME_TRAVEL_VERIFIED", "snapshot_id": snapshot_id, "trino_rows": rows}
+        self._history = {"status": "LIVE_TIME_TRAVEL_VERIFIED", "snapshot_id": snapshot_id, "doris_rows": rows}
         return self._record("time_travel", self._history)
 
     def check_readonly(self):
@@ -625,12 +689,12 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
         else:
             verified = (len(self._comparisons) >= 2 and self._history is not None and self._rbac is not None
                         and self._comparisons[0]["snapshot_id"] != self._comparisons[-1]["snapshot_id"]
-                        and self._comparisons[0]["trino_rows"] == self.expected1
-                        and self._comparisons[-1]["trino_rows"] == self.expected_all
+                        and self._comparisons[0]["doris_rows"] == self.expected1
+                        and self._comparisons[-1]["doris_rows"] == self.expected_all
                         and self._comparisons[0]["flink_rows"] == self.expected1
                         and self._comparisons[-1]["flink_rows"] == self.expected_all
                         and self._history["snapshot_id"] == self._comparisons[0]["snapshot_id"]
-                        and self._history["trino_rows"] == self.expected1
+                        and self._history["doris_rows"] == self.expected1
                         and self._kafka_batches.get("batch1", {}).get("end_offset") == len(self.batch1)
                         and self._kafka_batches.get("batch2", {}).get("end_offset") == len(self.batch1) + len(self.batch2))
             result = {"status": "LIVE_INTEGRATION_VERIFIED" if verified else "LIVE_INCOMPLETE",
@@ -648,6 +712,17 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             try:
                 self._command(self.compose + args, label, 90)
                 observations[label] = str(self.output_dir / (label + ".log"))
+            except Exception as exc:
+                observations[label] = str(exc)
+        # The all-in-one container's console does not include every BE message.
+        # Compose cp also works after a crashed container has stopped.
+        for role in ["fe", "be"]:
+            label = "doris_" + role + "_logs"
+            target = (self.output_dir / label).resolve()
+            target.mkdir(exist_ok=True)
+            try:
+                self._command(self.compose + ["cp", f"doris:/opt/apache-doris/{role}/log/.", str(target)], label, 90)
+                observations[label] = str(target)
             except Exception as exc:
                 observations[label] = str(exc)
         return observations
