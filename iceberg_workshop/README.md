@@ -1,10 +1,12 @@
 # Apache Iceberg — מעבדות AI Engineering
 
-חמש מחברות לימוד עם הסברים בעברית, דוגמאות Python ו־SQL, נתונים סינתטיים ובדיקות תוצאות.
+שש מחברות לימוד עם הסברים בעברית, דוגמאות Python ו־SQL, נתונים סינתטיים ובדיקות תוצאות.
 
 **להתחלה: [מדריך ההתקנה והמעבדות בעברית](README_HE.md).**
 
 **חדש — מחברת 5:** [Polaris ושני מנועי שאילתות](05_polaris_multi_engine_HE.ipynb), עם Kafka, Flink ו־Doris מעל קטלוג משותף. [התחלה מהירה והוראות Windows](POLARIS_QUICKSTART_HE.md). הסביבה מבודדת מה־Docker של מחברת 2 ואינה דורשת חשבון ענן.
+
+**חדש — מחברת 6:** [Cube מעל Doris ו־Polaris](06_cube_doris_semantic_layer_HE.ipynb), עם מונחים ארגוניים בעברית, מדדים, SQL שנוצר ובדיקת רעננות אחרי אצווה נוספת. משתמשת בבסיס של מחברת 5 ובפרויקט Cube נפרד. [הוראות הרצה ו־kernel](CUBE_DORIS_QUICKSTART_HE.md). מחברות 5–6 תומכות ב־Python 3.12 ומעלה, ללא דרישה לגרסת patch מסוימת.
 
 **למחברת 3 המעודכנת:** פתחו את [המחברת בשם החדש — v2](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) ופעלו לפי [הוראות Windows ו־Cursor הקצרות](NOTEBOOK03_QUICKSTART_HE.md). שמרו אותה בתוך `iceberg_workshop` והשתמשו בקובץ `.env.confluent` הקיים בלי להחליפו. השם החדש מאפשר לשמור עותק ישן שערכתם; גם הקובץ בשם המקורי עודכן לאותו תוכן. אין צורך לדרוס שינויים מקומיים ב־Git כדי להשתמש בקובץ החדש.
 
@@ -29,6 +31,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [03 — Confluent Cloud, גרסה מתוקנת](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) | Kafka, Flink, Schema Registry ו־Tableflow לטבלת Iceberg | חשבון ושירותי Confluent Cloud; [התחלה מהירה](NOTEBOOK03_QUICKSTART_HE.md) |
 | [04 — Iceberg מתקדם](04_advanced_iceberg_HE.ipynb) | Partitioning ו־evolution, שינוי סכמה, time travel, upsert/delete ותחזוקת קבצים | Python מקומי; עצמאית ממחברות 2–3 |
 | [05 — Polaris וקטלוג משותף](05_polaris_multi_engine_HE.ipynb) | Kafka → Flink → Iceberg; קריאה ב־Flink וב־Doris, snapshots והרשאות קטלוג | Docker מבודד; [מדריך ההפעלה](POLARIS_QUICKSTART_HE.md) |
+| [06 — Cube ושפה עסקית משותפת](06_cube_doris_semantic_layer_HE.ipynb) | Cube → Doris → Iceberg; מונחים בעברית, מדדי אירועים ופניות ייחודיות, SQL ובדיקת רעננות | בסיס Polaris ופרויקט Cube נפרד; [מדריך ההפעלה](CUBE_DORIS_QUICKSTART_HE.md) |
 
 ## מה אומת במחברות 1–4
 
@@ -45,3 +48,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 ## אימות מחברת 5
 
 המחברת מבחינה בין מסלול הכנה מקומי לבין בדיקה חיה. `RUN_LIVE_POLARIS=False` אינו בודק Docker, הרשאות או זרימת נתונים. במסלול החי מתקבלת הצלחה רק לאחר אימות תוצאות משני המנועים, מצב הטבלה ובדיקת ההרשאות. פרטי ההרצה והאבחון מופיעים ב־[מדריך Polaris](POLARIS_QUICKSTART_HE.md).
+
+## אימות מחברת 6
+
+`RUN_LIVE_CUBE=False` מציג תכנון וחישובים מקומיים בלבד. במסלול החי המחברת בודקת את חיבור MySQL driver של Cube אל Doris בשלוש שאילתות: מדדים כוללים, פילוח לפי עדיפות וסינון לעדיפות גבוהה. כל תוצאה מושווית ל־Python ול־SQL ישיר; אחרי אצווה שנייה נדרש snapshot חדש ואותו מופע Cube, עם קריאה רעננה מפורשת. מונחי המודל בעברית נקראים מ־`/meta`. זוהי בדיקת התאימות של השאילתות המוגדרות במעבדה, ולא טענה למחבר Doris רשמי של Cube. [הוראות והיקף האימות](CUBE_DORIS_QUICKSTART_HE.md).

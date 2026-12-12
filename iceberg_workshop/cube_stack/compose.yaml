@@ -1,0 +1,55 @@
+name: ai-cube-doris-lab
+
+services:
+  cube:
+    image: cubejs/cube:v1.8.39@sha256:86879980192b42d915ee85981137a77fb4757cee816e2159ab08d5f28be7b0f8
+    environment:
+      NODE_ENV: production
+      CUBEJS_DEV_MODE: 'false'
+      CUBEJS_DB_TYPE: mysql
+      CUBEJS_DB_HOST: doris
+      CUBEJS_DB_PORT: '9030'
+      CUBEJS_DB_NAME: information_schema
+      CUBEJS_DB_USER: ${CUBE_LAB_DB_USER:-cube_preview}
+      CUBEJS_DB_PASS: cube-local-reader-demo
+      CUBEJS_DB_MAX_POOL: '2'
+      CUBEJS_DB_MYSQL_USE_NAMED_TIMEZONES: 'false'
+      CUBEJS_CONCURRENCY: '2'
+      CUBEJS_CACHE_AND_QUEUE_DRIVER: memory
+      CUBEJS_REFRESH_WORKER: 'false'
+      CUBEJS_TELEMETRY: 'false'
+      CUBEJS_PG_SQL_PORT: 'false'
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,sql
+      CUBEJS_SCHEMA_PATH: model
+      # Public, deliberately local-only lab key. Never reuse for a deployment.
+      CUBEJS_API_SECRET: cube-polaris-local-demo-only-change-for-deployment
+      CUBE_LAB_NAMESPACE: ${CUBE_LAB_NAMESPACE:-lab_preview}
+    labels:
+      workshop.cube.run_id: ${CUBE_LAB_RUN_ID:-preview}
+      workshop.cube.namespace: ${CUBE_LAB_NAMESPACE:-lab_preview}
+    ports:
+      - '127.0.0.1:${CUBE_LAB_API_PORT:-14000}:4000'
+    volumes:
+      - ./conf/cube.js:/cube/conf/cube.js:ro
+      - ${CUBE_LAB_MODEL_DIR:-./conf/model}:/cube/conf/model:ro
+    networks:
+      - polaris_lab
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:4000/readyz', r => { r.resume(); process.exit(r.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+# A separate Compose project prevents notebook 05's --remove-orphans from
+# removing Cube. The base lab creates this network before Cube starts.
+networks:
+  polaris_lab:
+    external: true
+    name: ai-polaris-lab_default

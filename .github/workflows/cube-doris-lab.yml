@@ -1,0 +1,64 @@
+name: Cube semantic layer integration with Doris
+
+on:
+  push:
+    paths:
+      - 'iceberg_workshop/cube_stack/**'
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/06_cube_doris_semantic_layer_HE.ipynb'
+      - 'iceberg_workshop/tests/test_cube_lab.py'
+      - 'iceberg_workshop/tests/test_polaris_lab.py'
+      - '.github/workflows/cube-doris-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cube-doris-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare the disposable runner for Doris
+        run: sudo sysctl -w vm.max_map_count=2000000
+      - name: Validate the Docker configurations
+        run: |
+          docker compose -f polaris_stack/compose.yaml config --quiet
+          docker compose -f cube_stack/compose.yaml config --quiet
+      - name: Check Python and helper behavior
+        run: |
+          python -m compileall -q polaris_stack cube_stack
+          python -m unittest discover -s tests -p test_polaris_lab.py -v
+          python -m unittest discover -s tests -p test_cube_lab.py -v
+      - name: Build the isolated base lab images
+        run: docker compose -f polaris_stack/compose.yaml build
+      - name: Verify live Cube metrics against Doris and the Polaris Iceberg table
+        run: python cube_stack/smoke_test.py --live --no-build --output-dir outputs/cube_ci
+      - name: Save base service logs
+        if: always()
+        run: |
+          mkdir -p outputs/cube_ci
+          docker compose -f polaris_stack/compose.yaml ps -a > outputs/cube_ci/compose-ps.txt
+          docker compose -f polaris_stack/compose.yaml logs --no-color > outputs/cube_ci/compose.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cube-doris-lab-diagnostics
+          path: iceberg_workshop/outputs/cube_ci/
+          retention-days: 7
+      - name: Stop disposable CI stacks
+        if: always()
+        run: |
+          docker compose -f cube_stack/compose.yaml down --remove-orphans
+          docker compose -f polaris_stack/compose.yaml down -v --remove-orphans
