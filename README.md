@@ -156,7 +156,7 @@ uv run --locked python scripts/kafka_docker.py stop
 
 <div dir="rtl" lang="he" align="right">
 <h2 dir="rtl" align="right">המשך הקורס — Apache Iceberg ופורמטי קבצים</h2>
-<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת שש מחברות עם הסברים, קוד ותרגילים, כולל Polaris, קטלוג משותף ל־Flink ול־Doris ושכבה סמנטית עם Cube.</p>
+<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת שבע מחברות עם הסברים, קוד ותרגילים, כולל Polaris, קטלוג משותף ל־Flink ול־Doris ושכבה סמנטית עם Cube ודשבורד Superset.</p>
 <ul dir="rtl">
 <li><a href="iceberg_workshop/01_file_formats_HE.ipynb">1. פורמטי קבצים: CSV, JSON, JSONL, Avro, Parquet ו־ORC</a></li>
 <li><a href="iceberg_workshop/02_local_kafka_flink_iceberg_HE.ipynb">2. Kafka ו־Flink אל Iceberg בסביבת Docker מקומית</a></li>
@@ -164,6 +164,7 @@ uv run --locked python scripts/kafka_docker.py stop
 <li><a href="iceberg_workshop/04_advanced_iceberg_HE.ipynb">4. פעולות מתקדמות: Partitioning, שינוי חלוקה וסכמה, Time Travel ותחזוקה</a></li>
 <li><a href="iceberg_workshop/05_polaris_multi_engine_HE.ipynb">5. Polaris וקטלוג משותף ל־Flink ול־Doris</a></li>
 <li><a href="iceberg_workshop/06_cube_doris_semantic_layer_HE.ipynb">6. Cube מעל Doris — מדדים ומונחים ארגוניים בעברית</a></li>
+<li><a href="iceberg_workshop/07_superset_cube_dashboard_HE.ipynb">7. Superset מעל Cube — דשבורד ובדיקת מדדים מקצה לקצה</a></li>
 </ul>
 <p dir="rtl" align="right">פתחו את <code dir="ltr">iceberg_workshop</code> כפרויקט ב־Cursor והכינו בתוכה סביבת Python 3.13.12 לפי <a href="iceberg_workshop/README_HE.md">המדריך המלא</a>. מחברות 1 ו־4 פועלות מקומית; הפעלת המסלולים החיים במחברות 2 ו־3 דורשת Docker או חשבון Confluent בהתאם להנחיות. בחבילה נבדקו הפעולות המקומיות; הרצת Docker מקצה לקצה והרצת Confluent Cloud לא בוצעו בעת הכנת סדנת Iceberg.</p>
 </div>
@@ -179,4 +180,10 @@ uv run --locked python scripts/kafka_docker.py stop
 <h2 dir="rtl" align="right">חדש — Cube מעל Doris: שפה עסקית אחידה</h2>
 <p dir="rtl" align="right"><a href="iceberg_workshop/06_cube_doris_semantic_layer_HE.ipynb"><strong>מחברת 6: Cube, Doris ו־Polaris</strong></a> מוסיפה מודל מדדים עם שמות ותיאורים בעברית. התרגיל משווה תוצאות Cube ל־SQL ישיר ול־Python, מציג SQL שנוצר ובודק רעננות אחרי שתי אצוות Kafka. Cube מתחבר ב־MySQL driver בפרויקט Docker נפרד, מעל בסיס Polaris הקיים.</p>
 <p dir="rtl" align="right">פתחו את <a href="iceberg_workshop/CUBE_DORIS_QUICKSTART_HE.md">מדריך ההפעלה</a>. אפשר להשתמש ב־Python 3.12 ומעלה ובסביבה ממחברת 5; אין צורך להריץ קודם את מחברת 5 או בחשבון ענן. ההפעלה החיה דורשת שינוי מפורש של הדגל במחברת.</p>
+</div>
+
+<div dir="rtl" lang="he" align="right">
+<h2 dir="rtl" align="right">חדש — Superset מעל המדדים של Cube</h2>
+<p dir="rtl" align="right"><a href="iceberg_workshop/07_superset_cube_dashboard_HE.ipynb"><strong>מחברת 7: דשבורד Superset</strong></a> יוצרת חיבור ל־SQL API של Cube, Dataset, מדדים ותרשימים. נתוני התרשימים נבדקים מול Cube, Doris ו־Python בשתי אצוות, כולל ספירה ייחודית שאינה מתחברת בין קבוצות חופפות. הדשבורד נשאר פעיל לעיון עד להפעלת תא הניקוי.</p>
+<p dir="rtl" align="right"><a href="iceberg_workshop/SUPERSET_CUBE_QUICKSTART_HE.md">מדריך ההפעלה ב־Windows, UV ו־Cursor</a>. אין צורך בחשבון ענן או בהרצה מוקדמת של מחברת 6.</p>
 </div>

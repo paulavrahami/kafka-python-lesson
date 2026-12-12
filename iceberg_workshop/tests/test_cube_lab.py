@@ -192,6 +192,20 @@ class CubeLabTests(unittest.TestCase):
         self.assertNotIn('process.env', model)
         self.assertNotIn('__LAB_NAMESPACE__', model)
 
+    def test_api_port_override_matches_the_compose_run_configuration(self):
+        lab = module.CubeDorisLab(live=True, run_id='unit_test',
+                                  output_dir=self.temp.name, api_port=14017)
+        lab._baselines['batch1'] = {'snapshot_id': 101}
+        with patch.object(lab, '_command', return_value=''), \
+             patch.object(lab.base, 'doris_query', return_value=[]), \
+             patch.object(lab, '_request', return_value={}), \
+             patch.object(lab, '_require_auth', return_value={}), \
+             patch.object(lab, '_identity', return_value=self.identity):
+            lab.start_cube()
+        configuration = dict(line.split('=', 1) for line in lab.env_file.read_text().splitlines())
+        self.assertEqual(configuration['CUBE_LAB_API_PORT'], '14017')
+        self.assertEqual(lab.cube_url, 'http://127.0.0.1:14017')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,69 @@
+name: Superset dashboard integration with Cube and Doris
+
+on:
+  push:
+    paths:
+      - 'iceberg_workshop/superset_stack/**'
+      - 'iceberg_workshop/cube_stack/**'
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/07_superset_cube_dashboard_HE.ipynb'
+      - 'iceberg_workshop/tests/test_superset_lab.py'
+      - '.github/workflows/superset-cube-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: superset-cube-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare the disposable runner for Doris
+        run: sudo sysctl -w vm.max_map_count=2000000
+      - name: Validate Docker and Python configurations
+        run: |
+          docker compose -f polaris_stack/compose.yaml config --quiet
+          docker compose -f superset_stack/compose.yaml config --quiet
+          python -m compileall -q polaris_stack cube_stack superset_stack
+          python -m unittest discover -s tests -p test_polaris_lab.py -v
+          python -m unittest discover -s tests -p test_cube_lab.py -v
+          python -m unittest discover -s tests -p test_superset_lab.py -v
+      - name: Build the base lab images
+        run: docker compose -f polaris_stack/compose.yaml build
+      - name: Build Superset with its PostgreSQL driver
+        run: docker compose -f superset_stack/compose.yaml build
+      - name: Report available runner resources
+        run: |
+          df -h /
+          free -h
+      - name: Verify saved dashboard charts through Superset, Cube and Doris
+        run: python superset_stack/smoke_test.py --live --no-build --output-dir outputs/superset_ci
+      - name: Save base service logs
+        if: always()
+        run: |
+          mkdir -p outputs/superset_ci
+          docker compose -f polaris_stack/compose.yaml ps -a > outputs/superset_ci/base-compose-ps.txt
+          docker compose -f polaris_stack/compose.yaml logs --no-color > outputs/superset_ci/base-compose.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: superset-cube-lab-diagnostics
+          path: iceberg_workshop/outputs/superset_ci/
+          retention-days: 7
+      - name: Stop disposable CI stacks
+        if: always()
+        run: |
+          docker compose -f superset_stack/compose.yaml down --remove-orphans
+          docker compose -f polaris_stack/compose.yaml down -v --remove-orphans

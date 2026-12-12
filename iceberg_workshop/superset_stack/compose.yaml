@@ -1,0 +1,106 @@
+name: ai-superset-cube-lab
+
+x-superset: &superset
+  image: ai-superset-cube-lab:6.1.0
+  build:
+    context: .
+    dockerfile: Dockerfile
+  environment: &superset-env
+    FLASK_APP: superset
+    SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+    # Public local-only teaching credentials; every published port uses loopback.
+    SUPERSET_SECRET_KEY: superset-local-classroom-demo-only-change-for-deployment-2026
+    SUPERSET_LAB_ADMIN_USER: admin
+    SUPERSET_LAB_ADMIN_PASSWORD: superset-local-demo
+    CUBEJS_SQL_USER: superset
+    CUBEJS_SQL_PASSWORD: cube-sql-local-demo
+  volumes:
+    - superset_home:/app/superset_home
+  networks:
+    - polaris_lab
+  labels:
+    workshop.cube.run_id: ${CUBE_LAB_RUN_ID:-preview}
+  mem_limit: 1g
+  cpus: 1.0
+
+services:
+  cube:
+    image: cubejs/cube:v1.8.39@sha256:86879980192b42d915ee85981137a77fb4757cee816e2159ab08d5f28be7b0f8
+    environment:
+      NODE_ENV: production
+      CUBEJS_DEV_MODE: 'false'
+      CUBEJS_DB_TYPE: mysql
+      CUBEJS_DB_HOST: doris
+      CUBEJS_DB_PORT: '9030'
+      CUBEJS_DB_NAME: information_schema
+      CUBEJS_DB_USER: ${CUBE_LAB_DB_USER:-cube_preview}
+      CUBEJS_DB_PASS: cube-local-reader-demo
+      CUBEJS_DB_MAX_POOL: '2'
+      CUBEJS_DB_MYSQL_USE_NAMED_TIMEZONES: 'false'
+      CUBEJS_CONCURRENCY: '2'
+      CUBEJS_CACHE_AND_QUEUE_DRIVER: memory
+      CUBEJS_REFRESH_WORKER: 'false'
+      CUBEJS_TELEMETRY: 'false'
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,sql
+      CUBEJS_SCHEMA_PATH: model
+      CUBEJS_API_SECRET: cube-polaris-local-demo-only-change-for-deployment
+      CUBEJS_PG_SQL_PORT: '15432'
+      CUBEJS_SQL_USER: superset
+      CUBEJS_SQL_PASSWORD: cube-sql-local-demo
+      CUBEJS_MAX_SESSIONS: '16'
+    labels:
+      workshop.cube.run_id: ${CUBE_LAB_RUN_ID:-preview}
+    ports:
+      - '127.0.0.1:${CUBE_LAB_API_PORT:-14001}:4000'
+      - '127.0.0.1:${SUPERSET_LAB_SQL_PORT:-15432}:15432'
+    volumes:
+      - ./cube.js:/cube/conf/cube.js:ro
+      - ${CUBE_LAB_MODEL_DIR:-../cube_stack/conf/model}:/cube/conf/model:ro
+    networks:
+      polaris_lab:
+        aliases:
+          - cube-superset
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test: [CMD, node, -e, "require('http').get('http://127.0.0.1:4000/readyz', r => {r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1));"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+  superset-init:
+    <<: *superset
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        superset db upgrade
+        superset init
+        python /app/workshop/init_superset.py
+    restart: 'no'
+
+  superset:
+    <<: *superset
+    command: [gunicorn, --bind, '0.0.0.0:8088', --workers, '1', --threads, '2', --timeout, '180', 'superset.app:create_app()']
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+      cube:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${SUPERSET_LAB_HTTP_PORT:-18088}:8088'
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health',timeout=5).read()"]
+      interval: 10s
+      timeout: 6s
+      retries: 30
+      start_period: 30s
+
+networks:
+  polaris_lab:
+    external: true
+    name: ai-polaris-lab_default
+
+volumes:
+  superset_home:

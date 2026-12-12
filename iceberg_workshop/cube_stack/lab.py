@@ -105,7 +105,8 @@ def normalize_metrics(rows, *, cube=False, by_priority=False):
 
 
 class CubeDorisLab:
-    def __init__(self, live=False, run_id=None, output_dir=None):
+    def __init__(self, live=False, run_id=None, output_dir=None, *, compose_file=None,
+                 project_name=CUBE_PROJECT, api_port=None):
         self.live = bool(live)
         self.folder = Path(__file__).resolve().parent
         self.run_id = run_id or datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_') + uuid.uuid4().hex[:6]
@@ -114,7 +115,11 @@ class CubeDorisLab:
         self.output_dir = (Path(output_dir) if output_dir else WORKSHOP / 'outputs' / ('notebook06_' + self.run_id)).resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.base = PolarisLab(live=self.live, run_id=self.run_id, output_dir=self.output_dir / 'polaris')
-        self.port = int(os.getenv('CUBE_LAB_API_PORT', '14000'))
+        if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}', project_name):
+            raise ValueError('project_name must be a safe Docker Compose project identifier')
+        self.project_name = project_name
+        self.compose_file = Path(compose_file).resolve() if compose_file else self.folder / 'compose.yaml'
+        self.port = int(api_port if api_port is not None else os.getenv('CUBE_LAB_API_PORT', '14000'))
         if not 1024 <= self.port <= 65535:
             raise ValueError('CUBE_LAB_API_PORT must be between 1024 and 65535')
         self.cube_url = f'http://127.0.0.1:{self.port}'
@@ -122,8 +127,8 @@ class CubeDorisLab:
         self.model_template_path = self.folder / 'conf' / 'model' / 'ticket_events.js'
         self.model_path = self.model_template_path
         self.env_file = self.output_dir / 'cube_run.env'
-        self.compose = ['docker', 'compose', '--project-name', CUBE_PROJECT,
-                        '--env-file', str(self.env_file), '-f', str(self.folder / 'compose.yaml')]
+        self.compose = ['docker', 'compose', '--project-name', self.project_name,
+                        '--env-file', str(self.env_file), '-f', str(self.compose_file)]
         self._prepared = False
         self._reader_created = False
         self._cube_started = False
@@ -177,7 +182,7 @@ class CubeDorisLab:
     def plan(self):
         return {'status': 'PLAN_ONLY', 'live': self.live, 'run_id': self.run_id,
                 'cube_version': CUBE_VERSION, 'cube_image': CUBE_IMAGE,
-                'cube_url': self.cube_url, 'compose_project': CUBE_PROJECT,
+                'cube_url': self.cube_url, 'compose_project': self.project_name,
                 'network': 'ai-polaris-lab_default', 'mysql_endpoint': 'doris:9030',
                 'driver': 'Cube stock MySQL driver; compatibility tested only for these queries',
                 'source_table': f'lake.{self.base.namespace}.{self.base.table}',
@@ -306,7 +311,7 @@ class CubeDorisLab:
         self.model_path.write_text(self.rendered_model(), encoding='utf-8')
         # Compose receives an absolute path, including on Windows (C:/...).
         # No access tokens or passwords are stored in this run-specific file.
-        self.env_file.write_text(f'CUBE_LAB_NAMESPACE={self.base.namespace}\nCUBE_LAB_DB_USER={self.db_user}\nCUBE_LAB_RUN_ID={self.run_id}\nCUBE_LAB_MODEL_DIR={model_directory.as_posix()}\n', encoding='utf-8')
+        self.env_file.write_text(f'CUBE_LAB_NAMESPACE={self.base.namespace}\nCUBE_LAB_DB_USER={self.db_user}\nCUBE_LAB_RUN_ID={self.run_id}\nCUBE_LAB_API_PORT={self.port}\nCUBE_LAB_MODEL_DIR={model_directory.as_posix()}\n', encoding='utf-8')
         self._command(self.compose + ['config', '--quiet'], 'compose_config', 30)
         existing = self._command(self.compose + ['ps', '-q', 'cube'], 'existing_container', 30).strip()
         if existing:
@@ -472,4 +477,4 @@ class CubeDorisLab:
         if errors:
             raise RuntimeError('Cleanup incomplete: ' + '; '.join(errors))
         return {'status': 'CLEANED_UP', 'base': base_result, 'base_services_and_volumes': 'preserved',
-                'cube_project': CUBE_PROJECT, 'doris_reader': 'retained with SELECT privilege only on this run table'}
+                'cube_project': self.project_name, 'doris_reader': 'retained with SELECT privilege only on this run table'}
