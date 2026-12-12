@@ -296,7 +296,6 @@ class SupersetCubeLab:
             "database_name": "Cube semantics " + self.run_id, "sqlalchemy_uri": SQLALCHEMY_URI,
             "expose_in_sqllab": True, "allow_run_async": False, "allow_ctas": False, "allow_cvas": False,
             "allow_dml": False, "allow_file_upload": False, "cache_timeout": -1,
-            "extra": json.dumps({"engine_params": {"pool_size": 2, "max_overflow": 0, "pool_pre_ping": True}}),
         }), "database")
         dataset_id = self._new_id(self._request("POST", "/api/v1/dataset/", {
             "database": database_id, "schema": "public", "table_name": "TicketEvents", "normalize_columns": False,
