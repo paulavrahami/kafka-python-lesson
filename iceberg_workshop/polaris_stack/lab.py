@@ -12,14 +12,13 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode, urljoin, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 FIELDS = ("event_id", "ticket_id", "event_time_ms", "status", "priority")
@@ -157,6 +156,9 @@ class SQLGateway:
             job_id = page.get("jobID") or job_id
             if kind == "EOS":
                 names = [col["name"] for col in columns]
+                if any(not isinstance(row, dict) or not isinstance(row.get("fields"), list)
+                       or len(row["fields"]) != len(names) for row in rows):
+                    raise RuntimeError("SQL Gateway result fields do not match the returned columns")
                 records = [dict(zip(names, row["fields"])) for row in rows]
                 return {"rows": records, "job_id": job_id, "operation_id": operation}
             next_result = page.get("nextResultUri")
@@ -192,9 +194,11 @@ class PolarisLab:
         self.expected_all = expected_transform(self.batch1 + self.batch2)
         self.write_session = self.read_session = None
         self.job_id = None
+        self._submission_attempted = False
         self._token_value = None
         self._token_until = 0
         self._sent = {}
+        self._kafka_batches = {}
         self._comparisons = []
         self._history = self._rbac = None
         self._bootstrapped = False
@@ -400,12 +404,17 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
         session = SQLGateway(self.config["gateway_url"])
         props = {"execution.target": "remote", "rest.address": "jobmanager", "rest.port": "8081",
                  "execution.runtime-mode": mode, "parallelism.default": "1", "table.dml-sync": "false",
+                 "pipeline.name": "polaris_" + self.run_id + "_" + mode,
                  "table.local-time-zone": "UTC", "execution.checkpointing.interval": "10s",
                  "execution.checkpointing.mode": "EXACTLY_ONCE", "execution.checkpointing.timeout": "60s",
                  "execution.checkpointing.max-concurrent-checkpoints": "1",
                  "state.checkpoint-storage": "filesystem", "state.checkpoints.dir": "file:///opt/flink/var/checkpoints"}
         session.open("polaris-" + mode + "-" + self.run_id, props)
-        session.execute(self.sql_plan()["catalog"])
+        try:
+            session.execute(self.sql_plan()["catalog"])
+        except BaseException:
+            session.close()
+            raise
         return session
 
     def create_pipeline(self):
@@ -423,6 +432,7 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
         for name in ["namespace", "source", "sink"]:
             self.write_session.execute(sql[name])
         self.read_session = self._new_session("batch")
+        self._submission_attempted = True
         result = self.write_session.execute(sql["insert"])
         self.job_id = result["job_id"]
         if not self.job_id and result["rows"]:
@@ -450,6 +460,14 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             raise RuntimeError(f"Streaming job is {state}: {json.dumps(details)[:2500]}")
         return state
 
+    def _kafka_end_offset(self, label):
+        output = self._command(self.compose + ["exec", "-T", "kafka", "/opt/kafka/bin/kafka-get-offsets.sh",
+            "--bootstrap-server", "kafka:9092", "--topic", self.topic, "--time", "-1"], label, 45)
+        found = re.findall(r"^" + re.escape(self.topic) + r":0:(\d+)\s*$", output, re.MULTILINE)
+        if len(found) != 1:
+            raise RuntimeError("Expected one Kafka partition-0 end offset; see " + label + ".log")
+        return int(found[0])
+
     def publish_batch(self, name):
         if not self.live:
             return self._skip("publish_" + name)
@@ -461,6 +479,10 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             raise RuntimeError(f"{name} was already attempted ({self._sent[name]}). Do not resend; use a fresh run.")
         records = self.batch1 if name == "batch1" else self.batch2
         payload = "\n".join(json.dumps(row) for row in records) + "\n"
+        before = self._kafka_end_offset("offset_before_" + name)
+        expected_before = 0 if name == "batch1" else len(self.batch1)
+        if before != expected_before:
+            raise RuntimeError(f"Unexpected Kafka offset {before}; expected {expected_before}. Use a new run; no messages sent.")
         self._sent[name] = "ATTEMPTED_OR_UNCERTAIN"
         self._record("sent_batches", self._sent)
         self._command(self.compose + ["exec", "-T", "kafka", "/opt/kafka/bin/kafka-console-producer.sh",
@@ -468,10 +490,16 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             "--producer-property", "acks=all", "--producer-property", "enable.idempotence=true",
             "--producer-property", "delivery.timeout.ms=30000", "--producer-property", "request.timeout.ms=10000"],
             "publish_" + name, 90, payload)
-        self._sent[name] = "PRODUCER_EXITED_OK_PENDING_TABLE_VERIFICATION"
+        after = self._kafka_end_offset("offset_after_" + name)
+        if after != before + len(records):
+            raise RuntimeError(f"Kafka append uncertain: offset moved {before}->{after}, expected {before+len(records)}. Do not resend.")
+        self._sent[name] = "KAFKA_OFFSETS_VERIFIED_PENDING_TABLE_VERIFICATION"
+        self._kafka_batches[name] = {"status": self._sent[name], "batch": name, "source_records": len(records),
+                                     "start_offset": before, "end_offset": after,
+                                     "note": "Kafka append verified; transformed Iceberg data is checked by compare_engines()"}
         self._record("sent_batches", self._sent)
-        return {"status": self._sent[name], "batch": name, "source_records": len(records),
-                "note": "Exact end-to-end delivery is verified in compare_engines(), not from process exit alone"}
+        self._record("kafka_delivery", self._kafka_batches)
+        return self._kafka_batches[name]
 
     def trino_query(self, sql, timeout=180):
         if not self.live:
@@ -490,6 +518,8 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             next_uri = page.get("nextUri")
             if not next_uri:
                 names = [col["name"] for col in columns]
+                if any(not isinstance(row, list) or len(row) != len(names) for row in rows):
+                    raise RuntimeError("Trino result fields do not match the returned columns")
                 return [dict(zip(names, row)) for row in rows]
             if time.monotonic() >= deadline:
                 http("DELETE", same_service_url(base, next_uri, internal_host="trino:8080"), headers=headers)
@@ -519,6 +549,8 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             self._job_state()
             trino = canonical_rows(self.trino_query(query))
             meta = self.inspect_table()
+            if meta["format_version"] != 2:
+                raise AssertionError("This exercise requires Iceberg format-version=2")
             checkpoints = http("GET", self.config["flink_url"] + f"/jobs/{self.job_id}/checkpoints")
             completed = int(checkpoints.get("counts", {}).get("completed", 0))
             last = {"rows": len(trino), "snapshot_id": meta["snapshot_id"], "completed_checkpoints": completed}
@@ -594,11 +626,18 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
             verified = (len(self._comparisons) >= 2 and self._history is not None and self._rbac is not None
                         and self._comparisons[0]["snapshot_id"] != self._comparisons[-1]["snapshot_id"]
                         and self._comparisons[0]["trino_rows"] == self.expected1
-                        and self._comparisons[-1]["trino_rows"] == self.expected_all)
+                        and self._comparisons[-1]["trino_rows"] == self.expected_all
+                        and self._comparisons[0]["flink_rows"] == self.expected1
+                        and self._comparisons[-1]["flink_rows"] == self.expected_all
+                        and self._history["snapshot_id"] == self._comparisons[0]["snapshot_id"]
+                        and self._history["trino_rows"] == self.expected1
+                        and self._kafka_batches.get("batch1", {}).get("end_offset") == 5
+                        and self._kafka_batches.get("batch2", {}).get("end_offset") == 9)
             result = {"status": "LIVE_INTEGRATION_VERIFIED" if verified else "LIVE_INCOMPLETE",
                       "run_id": self.run_id, "versions": VERSIONS, "topic": self.topic,
                       "namespace": self.namespace, "job_id": self.job_id,
-                      "comparisons": self._comparisons, "time_travel": self._history, "rbac": self._rbac}
+                      "comparisons": self._comparisons, "kafka_delivery": self._kafka_batches,
+                      "time_travel": self._history, "rbac": self._rbac}
         return self._record("run_report", result)
 
     def diagnostics(self):
@@ -617,6 +656,16 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
         if not self.live:
             return self._skip("cleanup")
         errors = []
+        if self._submission_attempted and not self.job_id:
+            try:
+                jobs = http("GET", self.config["flink_url"] + "/jobs/overview").get("jobs", [])
+                own = [job for job in jobs if job.get("name") == "polaris_" + self.run_id + "_streaming"]
+                if len(own) > 1:
+                    raise RuntimeError("Several jobs have this run identifier; inspect the Flink UI")
+                if own:
+                    self.job_id = own[0]["jid"]
+            except Exception as exc:
+                errors.append("Could not discover an uncertain submission: " + str(exc))
         if self.job_id:
             try:
                 url = self.config["flink_url"] + "/jobs/" + self.job_id
