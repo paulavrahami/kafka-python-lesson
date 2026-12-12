@@ -231,4 +231,4 @@ docker compose -f polaris_stack/compose.yaml down
 - [Polaris Credential Vending](https://polaris.apache.org/releases/1.9.1/vended-credentials/)
 - [UV עם Jupyter](https://docs.astral.sh/uv/guides/integration/jupyter/)
 
-הסרטון משמש מקור היכרות והשראה. ההפעלה המצורפת היא מעבדת המשך מקורית; היא אינה תמלול הסרטון. תוצאות CI, כאשר קיימות, מתועדות ב־GitHub Actions. הצגת תכנון מקומי בלבד אינה שקולה להרצת Docker מקצה לקצה.
+הסרטון משמש מקור היכרות והשראה. ההפעלה המצורפת היא מעבדת המשך מקורית; היא אינה תמלול הסרטון. בדיקת ההתקנה והאינטגרציה החיה זמינה ב־[GitHub Actions](https://github.com/paulavrahami/kafka-python-lesson/actions/workflows/polaris-lab.yml): היא בונה Docker, מריצה את שתי האצוות ומשווה את שני המנועים, היסטוריית הטבלה והרשאות הקטלוג. הצגת תכנון מקומי בלבד אינה שקולה להרצת Docker מקצה לקצה.

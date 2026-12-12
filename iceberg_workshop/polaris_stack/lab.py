@@ -631,8 +631,8 @@ WHERE event_id IS NOT NULL AND ticket_id > 0 AND event_time_ms IS NOT NULL
                         and self._comparisons[-1]["flink_rows"] == self.expected_all
                         and self._history["snapshot_id"] == self._comparisons[0]["snapshot_id"]
                         and self._history["trino_rows"] == self.expected1
-                        and self._kafka_batches.get("batch1", {}).get("end_offset") == 5
-                        and self._kafka_batches.get("batch2", {}).get("end_offset") == 9)
+                        and self._kafka_batches.get("batch1", {}).get("end_offset") == len(self.batch1)
+                        and self._kafka_batches.get("batch2", {}).get("end_offset") == len(self.batch1) + len(self.batch2))
             result = {"status": "LIVE_INTEGRATION_VERIFIED" if verified else "LIVE_INCOMPLETE",
                       "run_id": self.run_id, "versions": VERSIONS, "topic": self.topic,
                       "namespace": self.namespace, "job_id": self.job_id,
