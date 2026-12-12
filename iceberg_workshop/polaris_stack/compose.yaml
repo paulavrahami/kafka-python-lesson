@@ -1,0 +1,183 @@
+# Isolated continuation of notebook 02. Only localhost ports are published.
+name: ai-polaris-lab
+
+x-polaris-db: &polaris-db
+  POLARIS_PERSISTENCE_TYPE: relational-jdbc
+  POLARIS_PERSISTENCE_RELATIONAL_JDBC_DATABASE_TYPE: postgresql
+  QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/polaris?currentSchema=polaris_schema
+  QUARKUS_DATASOURCE_USERNAME: polaris
+  QUARKUS_DATASOURCE_PASSWORD: polaris_local_only
+
+x-flink: &flink
+  image: ai-iceberg-flink:1.20.3-iceberg1.9.2
+  build:
+    context: ../local_stack
+    dockerfile: Dockerfile
+  volumes:
+    - flink-state:/opt/flink/var
+  environment:
+    AWS_ACCESS_KEY_ID: labadmin
+    AWS_SECRET_ACCESS_KEY: labpassword123
+    AWS_REGION: us-east-1
+    FLINK_PROPERTIES: |
+      jobmanager.rpc.address: jobmanager
+      rest.address: jobmanager
+      rest.bind-address: 0.0.0.0
+      jobmanager.memory.process.size: 1024m
+      taskmanager.memory.process.size: 1536m
+      taskmanager.numberOfTaskSlots: 2
+      parallelism.default: 1
+      state.backend.type: hashmap
+      state.checkpoint-storage: filesystem
+      state.checkpoints.dir: file:///opt/flink/var/checkpoints
+      state.savepoints.dir: file:///opt/flink/var/savepoints
+
+services:
+  postgres:
+    image: postgres:17.7@sha256:2006493727bd5277eece187319af1ef82b4cf82cf4fc1ed00da0775b646ac2a4
+    environment:
+      POSTGRES_DB: polaris
+      POSTGRES_USER: polaris
+      POSTGRES_PASSWORD: polaris_local_only
+    volumes:
+      - polaris-db:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-polaris.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U polaris -d polaris']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  polaris-bootstrap:
+    image: apache/polaris-admin-tool:1.9.1@sha256:813fddcd6e335e31e754d50fd47c3a3fb3e7fbbd20f015556a45990152c57e56
+    environment:
+      <<: *polaris-db
+      JAVA_OPTS_APPEND: -Xmx384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [bootstrap, '--realm=POLARIS', '--credential=POLARIS,root,s3cr3t']
+
+  minio:
+    image: ai-iceberg-minio:RELEASE.2025-10-15T17-29-55Z
+    build:
+      context: ../local_stack
+      dockerfile: Minio.Dockerfile
+    command: [server, /data, --console-address, ':9001']
+    environment:
+      MINIO_ROOT_USER: labadmin
+      MINIO_ROOT_PASSWORD: labpassword123
+    ports:
+      - '127.0.0.1:${POLARIS_MINIO_PORT:-19020}:9000'
+      - '127.0.0.1:${POLARIS_MINIO_CONSOLE_PORT:-19021}:9001'
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, 'http://localhost:9000/minio/health/ready']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  polaris:
+    image: apache/polaris:1.9.1@sha256:f2a9a03f4e6ef40045c629bbd0d83d404f638e5900759438f5f4b6711a93d61c
+    depends_on:
+      polaris-bootstrap:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    environment:
+      <<: *polaris-db
+      POLARIS_REALM_CONTEXT_REALMS: POLARIS
+      # Single-realm classroom stack; OAuth clients may omit realm on token requests.
+      POLARIS_REALM_CONTEXT_REQUIRE_HEADER: 'false'
+      QUARKUS_OTEL_SDK_DISABLED: 'true'
+      JAVA_OPTS_APPEND: -Xmx512m
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: labadmin
+      AWS_SECRET_ACCESS_KEY: labpassword123
+    ports:
+      - '127.0.0.1:${POLARIS_API_PORT:-18181}:8181'
+      - '127.0.0.1:${POLARIS_HEALTH_PORT:-18182}:8182'
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, 'http://localhost:8182/q/health']
+      interval: 5s
+      timeout: 10s
+      retries: 40
+      start_period: 20s
+
+  kafka:
+    image: apache/kafka:3.9.1@sha256:4ceccc577f03f51f6af8dbfda55194d0d892f4fa7913ffbded567ce3895622ed
+    hostname: kafka
+    ports:
+      - '127.0.0.1:${POLARIS_KAFKA_PORT:-39092}:29092'
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://127.0.0.1:${POLARIS_KAFKA_PORT:-39092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-broker-api-versions.sh, --bootstrap-server, 'localhost:9092']
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  jobmanager:
+    <<: *flink
+    command: jobmanager
+    ports:
+      - '127.0.0.1:${POLARIS_FLINK_PORT:-18081}:8081'
+
+  taskmanager:
+    <<: *flink
+    command: taskmanager
+    depends_on:
+      - jobmanager
+
+  sqlgateway:
+    <<: *flink
+    command: [/opt/flink/bin/sql-gateway.sh, start-foreground, '-Dsql-gateway.endpoint.rest.address=sqlgateway', '-Dsql-gateway.endpoint.rest.bind-address=0.0.0.0', '-Dsql-gateway.endpoint.rest.port=8083', '-Dsql-gateway.session.idle-timeout=2h']
+    depends_on:
+      - jobmanager
+      - taskmanager
+      - polaris
+      - kafka
+    ports:
+      - '127.0.0.1:${POLARIS_GATEWAY_PORT:-18083}:8083'
+
+  trino:
+    image: trinodb/trino:484@sha256:0d22d9d4333a49dbb3194118d9a14e6726ed90f7eb76afdfe883df90a8b6ece1
+    depends_on:
+      polaris:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${POLARIS_TRINO_PORT:-18080}:8080'
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog:ro
+      - ./trino/config.properties:/etc/trino/config.properties:ro
+      - ./trino/jvm.config:/etc/trino/jvm.config:ro
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, 'http://localhost:8080/v1/info']
+      interval: 5s
+      timeout: 10s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  polaris-db:
+  minio-data:
+  kafka-data:
+  flink-state:

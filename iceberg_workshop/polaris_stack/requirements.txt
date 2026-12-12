@@ -1,0 +1,6 @@
+# The lab.py runtime uses only the Python standard library.
+# Install these only for a notebook environment (Python 3.12 or 3.13).
+jupyterlab>=4.4,<5
+ipykernel>=6.29,<8
+nbformat>=5.10,<6
+nbclient>=0.10,<1

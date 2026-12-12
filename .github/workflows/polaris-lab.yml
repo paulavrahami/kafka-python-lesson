@@ -1,0 +1,55 @@
+name: Polaris workshop integration
+
+on:
+  push:
+    paths:
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/05_polaris_multi_engine_HE.ipynb'
+      - 'iceberg_workshop/tests/test_polaris_lab.py'
+      - '.github/workflows/polaris-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polaris-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate Docker configuration
+        run: docker compose -f polaris_stack/compose.yaml config --quiet
+      - name: Check Python and helper behavior
+        run: |
+          python -m compileall -q polaris_stack
+          python -m unittest discover -s tests -p test_polaris_lab.py -v
+      - name: Build the isolated lab images
+        run: docker compose -f polaris_stack/compose.yaml build
+      - name: Run the live two-engine demonstration
+        run: python polaris_stack/smoke_test.py --live --no-build --output-dir outputs/polaris_ci
+      - name: Save service logs
+        if: always()
+        run: |
+          mkdir -p outputs/polaris_ci
+          docker compose -f polaris_stack/compose.yaml ps -a > outputs/polaris_ci/compose-ps.txt
+          docker compose -f polaris_stack/compose.yaml logs --no-color > outputs/polaris_ci/compose.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: polaris-lab-diagnostics
+          path: iceberg_workshop/outputs/polaris_ci/
+          retention-days: 7
+      - name: Stop disposable CI stack
+        if: always()
+        run: docker compose -f polaris_stack/compose.yaml down -v --remove-orphans

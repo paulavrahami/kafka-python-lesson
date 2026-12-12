@@ -1,8 +1,10 @@
-# מעבדות Apache Iceberg — ארבע מחברות לימוד
+# מעבדות Apache Iceberg — חמש מחברות לימוד
 
 החבילה כוללת הסברים בעברית, קוד Python ו־SQL, נתונים סינתטיים, תוצאות צפויות, בדיקות ותירגול. המחברות משתמשות באירועי פניות למוקד תמיכה כדי לחבר בין פורמט קובץ, זרם אירועים וטבלת Iceberg.
 
 **גרסת סביבת הלימוד: Python 3.13.12.** גרסאות ספריות Python מקובעות ב־`requirements.txt`. גרסאות Docker, Flink ומחברי Java מקובעות בנפרד בתיקיית `local_stack`. אלה גרסאות שנבחרו למעבדה; אין כאן טענה שהן הגרסאות האחרונות.
+
+למחברת ההמשך החדשה: [Polaris — הוראות הרצה נפרדות](POLARIS_QUICKSTART_HE.md). מחברת 5 תומכת ב־Python 3.12 ומעלה ואינה מחייבת kernel בשם או בגרסת patch מסוימים.
 
 ## מה כוללת כל מחברת?
 
@@ -12,8 +14,9 @@
 | `02_local_kafka_flink_iceberg_HE.ipynb` | Kafka → Flink → Iceberg מקומי | SQL Gateway, מפיק JSON, ניקוי נתונים, checkpoints, שתי אצוות, snapshots וקריאה דרך PyIceberg | Docker Desktop / Docker Engine + Compose v2 |
 | `03_confluent_kafka_flink_iceberg_HE.ipynb` | Kafka ו־Flink ב־Confluent Cloud, עם Tableflow | Avro ו־Schema Registry, שאילתת Flink רציפה, topic מעובד, פרסום Iceberg וקריאה מ־REST Catalog | חשבון Confluent Cloud, הרשאות ומפתחות שירות |
 | `04_advanced_iceberg_HE.ipynb` | פעולות מתקדמות ב־Iceberg | Partitioning ו־evolution, שינוי סכמה, time travel, upsert/delete, branches/tags, rollback ושכתוב קבצים | אין, לאחר התקנת חבילות |
+| `05_polaris_multi_engine_HE.ipynb` | קטלוג Polaris משותף לשני מנועים | כתיבת Flink מ־Kafka, שאילתות Flink ו־Trino, snapshots ובדיקת הרשאת קריאה בלבד | Docker Desktop / Docker Engine + Compose v2; סביבה נפרדת |
 
-אפשר ללמד לפי הסדר 1–4. אפשר גם להריץ את 1 ואת 4 ברצף כדי לתרגל קבצים וטבלאות מקומיות לפני הקמת שירותי ההזרמה. מחברת 4 עצמאית ואינה דורשת שתוצרי 2 או 3 כבר קיימים.
+אפשר ללמד לפי הסדר 1–5. מחברת 5 ממשיכה את התפיסה של מחברת 2, אך יוצרת תשתית ונתונים נפרדים ואינה תלויה בכך שה־stack הישן פועל. אפשר גם להריץ את 1 ואת 4 ברצף כדי לתרגל קבצים וטבלאות מקומיות לפני הקמת שירותי ההזרמה. מחברת 4 עצמאית ואינה דורשת שתוצרי 2 או 3 כבר קיימים.
 
 ## התקנה ב־Windows עם UV ו־Cursor
 
@@ -136,7 +139,15 @@ Managed Storage משתמש ב־S3 ב־AWS וב־GCS ב־GCP. ההרשאות לא
 
 דוגמת השכתוב משתמשת ב־`overwrite` על טבלת תרגול קטנה שנכנסת לזיכרון. היא אינה פעולת compaction לפרודקשן. בסוף נשמרים `training_features.csv` ודוח JSON עם מזהי snapshot, סכמה וחלוקה, בתיקייה תחת `lab_runs/04_advanced`.
 
-## מה נבדק בעת הכנת החבילה?
+## מחברת 5 — Polaris ושני מנועי שאילתות
+
+המשימה מוסיפה קטלוג Polaris לסביבת Kafka, Flink ו־Iceberg. Flink כותב אירועים מה־topic לטבלת Iceberg, ואז גם Flink במצב batch וגם Trino קוראים את אותה טבלה. אצווה נוספת יוצרת מצב טבלה חדש; המחברת משווה תוצאות ומדגימה זהות המורשית לקריאה אך לא לכתיבה בקטלוג.
+
+ה־stack משתמש בפרויקט Compose, ברשת, בפורטים ובנתונים נפרדים ממחברת 2. את הוראות ההתקנה, הפעלת Docker, בחירת kernel, ברירות המחדל הבטוחות ואבחון התקלות תמצאו ב־[POLARIS_QUICKSTART_HE.md](POLARIS_QUICKSTART_HE.md). אין צורך במפתחות Confluent.
+
+בדיקת RBAC במעבדה מאמתת גישה דרך הקטלוג. כאשר מוגדרים מפתחות MinIO מקומיים ללקוחות, היא אינה מוכיחה שאי אפשר לעקוף את הקטלוג בגישה ישירה לאחסון.
+
+## מה נבדק בעת הכנת מחברות 1–4?
 
 בעת הכנת החבילה המקורית הבדיקות בוצעו ב־Linux עם Python 3.13.12 והגרסאות שב־`requirements.txt`. כל תאי הקוד במסלולי ברירת המחדל הורצו לפי הסדר, באמצעות IPython בתוך תהליך אחד. מחברות 2 ו־3 עודכנו מאז; תוצאות ההרצה הישנות שלהן נוקו, וקובצי האימות שלהן מתעדים את בדיקת הגרסה המעודכנת. בדיקות `assert` נעצרות בכשל ואינן מוחלפות בתוצאות מדומות.
 
@@ -179,6 +190,10 @@ Managed Storage משתמש ב־S3 ב־AWS וב־GCS ב־GCP. ההרשאות לא
 - [PyIceberg API](https://py.iceberg.apache.org/api/)
 - [Flink 1.20 SQL Gateway](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/dev/table/sql-gateway/overview/)
 - [Confluent Tableflow](https://docs.confluent.io/cloud/current/topics/tableflow/overview.html)
+- [Apache Polaris](https://polaris.apache.org/)
+- [Polaris עם Flink](https://polaris.apache.org/guides/flink/)
+- [Polaris עם Trino](https://polaris.apache.org/guides/trino/)
+- [סרטון Polaris שנבחר לשיעור](https://www.youtube.com/watch?v=hImJk7DCbSE)
 - [סרטון הפתיחה שנמסר לקורס](https://www.youtube.com/watch?v=KLFadWdomyI&list=PLw2SS5iImhETC2AL13rLdkNgdgRBWIcKj&index=1)
 
 קישור הסרטון ניתן כהפניה; המחברות אינן מציגות תמלול או סיכום מאומת שלו.

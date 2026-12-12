@@ -1,8 +1,10 @@
 # Apache Iceberg — מעבדות AI Engineering
 
-ארבע מחברות לימוד עם הסברים בעברית, דוגמאות Python ו־SQL, נתונים סינתטיים ופלטי הרצה.
+חמש מחברות לימוד עם הסברים בעברית, דוגמאות Python ו־SQL, נתונים סינתטיים ובדיקות תוצאות.
 
 **להתחלה: [מדריך ההתקנה והמעבדות בעברית](README_HE.md).**
+
+**חדש — מחברת 5:** [Polaris ושני מנועי שאילתות](05_polaris_multi_engine_HE.ipynb), עם Kafka, Flink ו־Trino מעל קטלוג משותף. [התחלה מהירה והוראות Windows](POLARIS_QUICKSTART_HE.md). הסביבה מבודדת מה־Docker של מחברת 2 ואינה דורשת חשבון ענן.
 
 **למחברת 3 המעודכנת:** פתחו את [המחברת בשם החדש — v2](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) ופעלו לפי [הוראות Windows ו־Cursor הקצרות](NOTEBOOK03_QUICKSTART_HE.md). שמרו אותה בתוך `iceberg_workshop` והשתמשו בקובץ `.env.confluent` הקיים בלי להחליפו. השם החדש מאפשר לשמור עותק ישן שערכתם; גם הקובץ בשם המקורי עודכן לאותו תוכן. אין צורך לדרוס שינויים מקומיים ב־Git כדי להשתמש בקובץ החדש.
 
@@ -26,8 +28,9 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [02 — Kafka, Flink ו־Iceberg מקומיים](02_local_kafka_flink_iceberg_HE.ipynb) | שתי אצוות, טרנספורמציה רציפה, checkpoints ו־snapshots | Docker; [קובצי הסביבה](local_stack/README_HE.md) |
 | [03 — Confluent Cloud, גרסה מתוקנת](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) | Kafka, Flink, Schema Registry ו־Tableflow לטבלת Iceberg | חשבון ושירותי Confluent Cloud; [התחלה מהירה](NOTEBOOK03_QUICKSTART_HE.md) |
 | [04 — Iceberg מתקדם](04_advanced_iceberg_HE.ipynb) | Partitioning ו־evolution, שינוי סכמה, time travel, upsert/delete ותחזוקת קבצים | Python מקומי; עצמאית ממחברות 2–3 |
+| [05 — Polaris וקטלוג משותף](05_polaris_multi_engine_HE.ipynb) | Kafka → Flink → Iceberg; קריאה ב־Flink וב־Trino, snapshots והרשאות קטלוג | Docker מבודד; [מדריך ההפעלה](POLARIS_QUICKSTART_HE.md) |
 
-## מה אומת בפועל
+## מה אומת במחברות 1–4
 
 [דוחות הבדיקה המצורפים](validation/) מתעדים הרצה של **84 תאי קוד ב־Python 3.13.12**, באמצעות IPython בתוך תהליך, ללא שגיאות.
 
@@ -38,3 +41,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 למעבדה חיה, פעלו לפי ההכנות והדגלים המתוארים בכל מחברת וב־README_HE.md. קובץ `.env.confluent.example` מכיל placeholders בלבד; את המפתחות האישיים מזינים בקובץ המקומי המתואר במדריך.
 
 התיקון במחברת 3 מחליף GET מקדים שחסם יצירת statement בבקשת POST ל־compute pool המוגדר, שומר מעקב בתוך ה־kernel אחרי בקשה שתוצאתה אינה ודאית, ומדווח איזה subject נכשל בבדיקת Schema Registry. הוא אינו משנה הרשאות בחשבון ואינו מהווה אימות להרצה חיה מקצה לקצה.
+
+## אימות מחברת 5
+
+המחברת מבחינה בין מסלול הכנה מקומי לבין בדיקה חיה. `RUN_LIVE_POLARIS=False` אינו בודק Docker, הרשאות או זרימת נתונים. במסלול החי מתקבלת הצלחה רק לאחר אימות תוצאות משני המנועים, מצב הטבלה ובדיקת ההרשאות. פרטי ההרצה והאבחון מופיעים ב־[מדריך Polaris](POLARIS_QUICKSTART_HE.md).
