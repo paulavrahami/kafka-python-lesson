@@ -98,7 +98,7 @@ CLEAN_UP_NOW = False
 2. יוצרת topic, namespace וטבלת Iceberg ייחודיים לריצה.
 3. שולחת אצווה ראשונה ומשווה רשומות מדויקות בין Python, Flink ו־Doris.
 4. יוצרת משתמש Doris חדש, בעל `SELECT_PRIV` על טבלת הריצה בלבד.
-5. מפעילה את **השרת הרשמי** כתהליך `python -m doris_mcp_server --transport stdio`.
+5. מפעילה את **השרת הרשמי** באמצעות `python doris_mcp_lab/server_launcher.py --transport stdio`, עם תיקון תאימות ממוקד לזיהוי גרסת Doris.
 6. מבצעת MCP initialization ו־`tools/list`, וקוראת את מבנה הטבלה.
 7. מריצה SQL מפורש דרך MCP ומציגה את התוצאה.
 8. מאמתת שלוש שאילתות מצרפיות ואת דחייתה של פעולת כתיבה בשרת הרשמי.
@@ -106,6 +106,8 @@ CLEAN_UP_NOW = False
 10. מציגה ממשק שאלות בעברית באמצעות OpenAI SDK.
 
 לא נדרשת העתקה לטבלה פנימית ב־Doris. כל פעולת MCP פותחת תהליך מקומי זמני וסוגרת אותו בסיום. בדיקת האצווה השנייה מוכיחה קריאה עדכנית של הנתונים, ולא התנהגות מטמון של תהליך MCP מתמשך.
+
+**תאימות לגרסת הסביבה:** חבילת MCP הרשמית `1.0.0` אינה מזהה את הסיומת `-release` שמדווחת תמונת Doris של המעבדה, ולכן מחזירה `DORIS_VERSION_UNKNOWN`. הקובץ `server_launcher.py` מוסיף תמיכה בסיומת זו למפענח הגרסה ואז מפעיל את נקודת הכניסה הרשמית. הגרסה האמיתית שנקראה מהשרת, ההרשאות, בדיקות היכולות וגבולות השאילתות נשמרים. אין שינוי בקובצי החבילה המותקנת ואין צורך בפעולה ידנית; המחברת משתמשת ב־launcher אוטומטית. התיקון מוגבל לחבילה ולמפענח שנבדקו, וגרסאות או סיומות לא מוכרות עדיין אינן מאושרות.
 
 ## 5. איך OpenAI SDK ו־MCP עובדים יחד?
 
@@ -212,7 +214,7 @@ CLEAN_UP_NOW = True
 מתוך `iceberg_workshop`, באותה סביבה:
 
 ```powershell
-.\.venv-doris-mcp\Scripts\python.exe -m unittest discover -s tests -p test_doris_mcp.py -v
+.\.venv-doris-mcp\Scripts\python.exe -m unittest discover -s tests -p 'test_doris_mcp*.py' -v
 .\.venv-doris-mcp\Scripts\python.exe doris_mcp_lab\smoke_test.py --live --fresh-start
 ```
 

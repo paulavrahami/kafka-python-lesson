@@ -184,6 +184,11 @@ class _FixtureManagers:
                     "request_id": "fixture-request", "duration_ms": 0.0,
                     "source": "fixture", "truncated": False}, "warnings": ["Fixture data; not a live Doris cluster"]}
         if name == SCHEMA_TOOL:
+            if self.case == "schema-error":
+                return json.dumps({"mode": "error", "domain": domain, "child_tool": child,
+                    "manifest_version": "fixture-1", "error": {"code": "CHILD_EXECUTION_FAILED",
+                        "message": "Schema unavailable fixture-doris-password sk-fixture-openai-secret",
+                        "retryable": False, "details": {"reason_code": "DORIS_VERSION_UNKNOWN"}}})
             data = {"schema": {"status": "success", "source": "fixture",
                 "data": {"catalog": "lake", "database": "lab_fixture", "table": "ticket_events",
                     "columns": [{"column_name": field, "data_type": typ} for field, typ in (
@@ -242,6 +247,24 @@ async def _fixture_server(case):
 
 
 class DorisProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_inspect_fixture_compatibility_and_schema_error_evidence(self):
+        from doris_mcp_lab.bridge import DorisMCPError, inspect_server
+        with fixture_transport():
+            result = await inspect_server(fixture_config())
+        self.assertEqual(result["server_compatibility"]["status"], "NOT_APPLIED")
+        self.assertEqual(result["server"]["name"], "doris-mcp-server-fixture")
+        with fixture_transport("schema-error"):
+            with self.assertRaises(DorisMCPError) as caught:
+                await inspect_server(fixture_config())
+        message = str(caught.exception)
+        self.assertIn("MCP connected, but the workshop table schema could not be read", message)
+        self.assertIn("DORIS_VERSION_UNKNOWN", message)
+        self.assertIn("NOT_APPLIED", message)
+        self.assertIn(SCHEMA_TOOL, message)
+        self.assertIn('"database": "lab_fixture"', message)
+        self.assertNotIn(fixture_config().password, message)
+        self.assertNotIn("sk-fixture-openai-secret", message)
+
     async def test_native_catalog_listing_shape_preserves_scope_and_exact_filter(self):
         result, statements = await native_table_listing(
             {"catalog": "lake", "database": "lab_fixture", "pattern": "ticket_events"},
@@ -322,7 +345,8 @@ class DorisProtocolTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(fixture_config().password, serialized)
         self.assertEqual(len(launched), 1)
         self.assertEqual(launched[0].command, sys.executable)
-        self.assertEqual(launched[0].args, ["-m", "doris_mcp_server", "--transport", "stdio"])
+        self.assertEqual(launched[0].args, [str((WORKSHOP / "doris_mcp_lab" / "server_launcher.py").resolve()),
+                                          "--transport", "stdio"])
         self.assertNotIn("OPENAI_API_KEY", launched[0].env)
         self.assertNotIn("SERVER_NAME", launched[0].env)
         for request in requests:

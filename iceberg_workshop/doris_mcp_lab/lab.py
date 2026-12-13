@@ -75,6 +75,7 @@ class DorisMcpLab:
                 'table': self.qualified_table, 'doris_mysql': self.base.config['doris_mysql'],
                 'doris_http': self.base.config['doris_url'], 'data_source': 'external Iceberg via Polaris and MinIO',
                 'mcp_server': 'official apache/doris-mcp-server 1.0.0', 'transport': 'stdio',
+                'mcp_compatibility': 'narrow release-label version parser adapter; native checks remain active',
                 'openai_client': 'official OpenAI Python SDK, Responses API',
                 'expected_metrics': self.expected_metrics('batch2'),
                 'grain': 'accepted event history; not the current state of each ticket',

@@ -1,8 +1,9 @@
-"""A scoped MCP client for the unmodified official Apache Doris MCP server.
+"""A scoped MCP client for the official Apache Doris MCP server.
 
-The server runs as a local stdio subprocess. Only four discovered read-only tools
-are offered to the notebook's model, with a fixed workshop table and bounded
-queries. Importing this module or constructing MCPConfig performs no I/O.
+The server runs as a local stdio subprocess through an explicit release-label
+parsing compatibility launcher. Only four discovered read-only tools are offered
+to the notebook's model, with a fixed workshop table and bounded queries.
+Importing this module or constructing MCPConfig performs no I/O.
 """
 from __future__ import annotations
 
@@ -106,7 +107,7 @@ def redact(value, config):
 
 
 def server_parameters(config):
-    """Launch the installed official module using this notebook kernel's Python."""
+    """Launch the official server with the reviewed version-label adapter."""
     from mcp import StdioServerParameters
     from mcp.client.stdio import get_default_environment
 
@@ -126,8 +127,22 @@ def server_parameters(config):
         ENABLE_AUDIT="false", PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
     )
     return StdioServerParameters(command=sys.executable,
-                                 args=["-m", "doris_mcp_server", "--transport", "stdio"],
+                                 args=[str(Path(__file__).with_name("server_launcher.py").resolve()),
+                                       "--transport", "stdio"],
                                  env=env, encoding="utf-8")
+
+
+def _compatibility_metadata(parameters, server_info):
+    """Describe the actual launch path; a fixture must not claim this patch."""
+    launcher = str(Path(__file__).with_name("server_launcher.py").resolve())
+    if (parameters.command != sys.executable
+            or parameters.args != [launcher, "--transport", "stdio"]
+            or server_info.get("name") != "doris-mcp-server"):
+        return {"status": "NOT_APPLIED", "reason": "This session did not use the official-server compatibility launcher."}
+    from doris_mcp_lab.server_launcher import COMPATIBILITY_ID, SERVER_VERSION
+    return {"status": "ACTIVE", "id": COMPATIBILITY_ID,
+            "official_package": "doris-mcp-server", "package_version": SERVER_VERSION,
+            "scope": "Accept the literal -release build label in the native version parser; preserve raw and numeric versions."}
 
 
 def validate_sql(sql, config):
@@ -188,6 +203,7 @@ class DorisMCPConnection:
         self.config, self.session = config, session
         self.server_info = initialized.server_info.model_dump(mode="json", exclude_none=True)
         self.protocol_version = initialized.protocol_version
+        self.server_compatibility = {"status": "NOT_APPLIED", "reason": "Launch path not recorded."}
         self.all_tool_names = sorted(tool.name for tool in tools)
         self.tools = [tool for tool in tools if tool.name in ALLOWED_TOOLS]
         self._by_name = {tool.name: tool for tool in self.tools}
@@ -292,6 +308,7 @@ async def connect(config):
         params.cwd = folder
         params.env["LOG_FILE_PATH"] = str(Path(folder) / "server.log")
         with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stderr:
+            initialized_ok = False
             try:
                 async with stdio_client(params, errlog=stderr) as (read, write):
                     async with ClientSession(read, write, read_timeout_seconds=CALL_TIMEOUT) as session:
@@ -306,7 +323,10 @@ async def connect(config):
                                     break
                             else:
                                 raise DorisMCPError("MCP tool discovery exceeded the pagination limit.")
-                        yield DorisMCPConnection(config, session, initialized, tools)
+                        connection = DorisMCPConnection(config, session, initialized, tools)
+                        connection.server_compatibility = _compatibility_metadata(params, connection.server_info)
+                        initialized_ok = True
+                        yield connection
             except (ValueError, TypeError, DorisMCPError):
                 raise
             except Exception as exc:
@@ -316,20 +336,27 @@ async def connect(config):
                     detail += "\n" + log.read_text(encoding="utf-8", errors="replace")[-1500:]
                 message = redact(_leaf_error(exc), config)
                 detail = redact(detail, config)
-                raise DorisMCPError(
-                    "Official Doris MCP connection failed. Check Doris readiness, the selected kernel's "
-                    "requirements, and the table-scoped read-only account. " + message + "\n" + detail
-                ) from None
+                context = ("Official Doris MCP session failed after initialization. " if initialized_ok else
+                           "Official Doris MCP connection failed. Check Doris readiness, the selected kernel's "
+                           "requirements, and the table-scoped read-only account. ")
+                raise DorisMCPError(context + message + "\n" + detail) from None
 
 
 async def inspect_server(config):
     """Show actual protocol discovery and schema without making any LLM call."""
     async with connect(config) as connection:
         schema = await connection.schema()
-        if schema["is_error"]:
-            raise DorisMCPError("MCP connected, but the workshop table schema could not be read.")
+        if schema["is_error"] or schema.get("data", {}).get("schema", {}).get("status") != "success":
+            evidence = {"server": connection.server_info,
+                        "server_compatibility": connection.server_compatibility,
+                        "tool": schema.get("tool"), "arguments": schema.get("arguments"),
+                        "protocol_result": schema.get("protocol_result")}
+            detail = json.dumps(redact(evidence, config), ensure_ascii=False)[:6000]
+            raise DorisMCPError("MCP connected, but the workshop table schema could not be read. "
+                                "Sanitized MCP evidence: " + detail)
         return {"status": "MCP_CONNECTED", "server": connection.server_info,
                 "protocol_version": connection.protocol_version, "transport": "stdio",
+                "server_compatibility": connection.server_compatibility,
                 "configuration": config.public_context(),
                 "all_tool_names": connection.all_tool_names,
                 "selected_tools": [{"name": tool.name, "description": tool.description,
