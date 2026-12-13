@@ -76,7 +76,7 @@ class OpenAISettingsTests(unittest.TestCase):
         self.assertNotIn("do-not-export", public)
         self.assertNotIn("UNRELATED_SECRET", public)
         self.assertEqual(settings.public_context()["api_key_available"], True)
-        self.assertEqual(settings.env_files, (target,))
+        self.assertEqual(settings.env_files, (target.resolve(),))
 
     def test_root_file_fallback_and_blank_environment_values(self):
         (self.repo / ".env").write_text(
