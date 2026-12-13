@@ -1,0 +1,8 @@
+# Use a dedicated .venv-doris-mcp: Cube notebook 06 pins MCP SDK 1.x.
+-r ../polaris_stack/requirements.txt
+doris-mcp-server==1.0.0
+mcp==2.0.1
+openai==3.68.0
+httpx2[socks]==2.18.1
+sqlglot==30.40.0
+ipywidgets==8.1.9

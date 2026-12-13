@@ -1,5 +1,6 @@
 .venv/
 .venv-polaris/
+.venv-doris-mcp/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/

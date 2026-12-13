@@ -1,0 +1,90 @@
+name: Doris official MCP and OpenAI SDK notebook
+
+on:
+  push:
+    paths:
+      - 'iceberg_workshop/doris_mcp_lab/**'
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/05c_doris_mcp_openai_HE.ipynb'
+      - 'iceberg_workshop/tests/test_doris_mcp.py'
+      - '.github/workflows/doris-mcp-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: doris-mcp-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-mcp-client:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the dedicated Doris MCP and OpenAI SDK dependencies
+        run: python -m pip install -r doris_mcp_lab/requirements.txt
+      - name: Verify Windows notebook bridges and the OpenAI SDK loop without a paid API call
+        run: |
+          python -m doris_mcp_server --help
+          python -m unittest discover -s tests -p test_doris_mcp.py -v
+
+  docker-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the dedicated Doris MCP and OpenAI SDK dependencies
+        run: python -m pip install -r doris_mcp_lab/requirements.txt
+      - name: Prepare the disposable runner for Doris
+        run: sudo sysctl -w vm.max_map_count=2000000
+      - name: Validate configuration and Python helpers
+        run: |
+          docker compose -f polaris_stack/compose.yaml config --quiet
+          python -m compileall -q polaris_stack doris_mcp_lab
+          python -m unittest discover -s tests -p 'test_polaris*.py' -v
+          python -m unittest discover -s tests -p test_doris_mcp.py -v
+      - name: Execute every notebook cell offline without an API key
+        env:
+          DORIS_MCP_LIVE: '0'
+        run: |
+          python - <<'PY'
+          import nbformat
+          from nbclient import NotebookClient
+          notebook = nbformat.read('05c_doris_mcp_openai_HE.ipynb', as_version=4)
+          nbformat.validate(notebook)
+          NotebookClient(notebook, timeout=90, kernel_name='python3').execute()
+          print('All 05c cells executed offline; no Docker or OpenAI call.')
+          PY
+      - name: Build the workshop images
+        run: docker compose -f polaris_stack/compose.yaml build
+      - name: Verify the official Doris MCP server against live Iceberg data in two snapshots
+        run: python doris_mcp_lab/smoke_test.py --live --fresh-start --no-build --output-dir outputs/doris_mcp_ci
+      - name: Save service logs
+        if: always()
+        run: |
+          mkdir -p outputs/doris_mcp_ci
+          docker compose -f polaris_stack/compose.yaml ps -a > outputs/doris_mcp_ci/compose-ps.txt
+          docker compose -f polaris_stack/compose.yaml logs --no-color > outputs/doris_mcp_ci/compose.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: doris-mcp-lab-diagnostics
+          path: iceberg_workshop/outputs/doris_mcp_ci/
+          retention-days: 7
+      - name: Stop the disposable CI stack
+        if: always()
+        run: docker compose -f polaris_stack/compose.yaml down -v --remove-orphans
