@@ -94,7 +94,9 @@ class DorisMcpLab:
             raise RuntimeError('This experiment needs two free Flink slots; finish the earlier workshop run first')
         pipeline = self.base.create_pipeline()
         self._prepared = True
-        return self._record('base_prepared', {'status': 'LIVE_BASE_PREPARED', 'pipeline': pipeline})
+        version = self._admin_query('SELECT @@version AS version, @@version_comment AS version_comment', ())
+        return self._record('base_prepared', {'status': 'LIVE_BASE_PREPARED', 'pipeline': pipeline,
+                                             'doris_version': version})
 
     def publish_batch(self, batch):
         self._expected(batch)
@@ -125,14 +127,31 @@ class DorisMcpLab:
         if self._reader_created:
             raise RuntimeError('The reader was already created for this run')
         try:
-            self.base.doris_query(f"CREATE USER '{self.reader_user}'@'%' IDENTIFIED BY '{self._reader_password}'")
+            self._admin_query("CREATE USER %s@'%%' IDENTIFIED BY %s",
+                              (self.reader_user, self._reader_password))
             self._reader_created = True
-            self.base.doris_query(f"GRANT SELECT_PRIV ON {self.qualified_table} TO '{self.reader_user}'@'%'")
+            self._admin_query(f"GRANT SELECT_PRIV ON {self.qualified_table} TO %s@'%%'",
+                              (self.reader_user,))
         except Exception:
             raise RuntimeError('Could not create the scoped MCP reader. Collect diagnostics, then clean up this run.') from None
         return self._record('mcp_reader', {'status': 'LIVE_READER_CREATED', 'table': self.qualified_table,
                                           'user': self.reader_user, 'privilege': 'SELECT_PRIV on this table only',
                                           'password': 'held in kernel memory; not recorded'})
+
+    def _admin_query(self, sql, parameters):
+        """Use native MySQL so credential SQL is not logged as an HTTP body."""
+        if not self.live:
+            raise RuntimeError('Administrative SQL is available only for a live run')
+        import pymysql
+        host, port = self.base.config['doris_mysql'].rsplit(':', 1)
+        with pymysql.connect(host=host, port=int(port), user='root', password='',
+                             database='information_schema', charset='utf8mb4',
+                             cursorclass=pymysql.cursors.DictCursor,
+                             autocommit=True, connect_timeout=15,
+                             read_timeout=30, write_timeout=30) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(sql, parameters)
+                return cursor.fetchall() if cursor.description else []
 
     @property
     def mcp_config(self):
@@ -171,7 +190,17 @@ class DorisMcpLab:
             'scope': 'Official MCP server, read-only reader, schema discovery and exact metrics in two snapshots'})
 
     def diagnostics(self):
-        return self.base.diagnostics()
+        try:
+            return self.base.diagnostics()
+        finally:
+            # Diagnostic files may include FE runtime logs from earlier requests.
+            # Keep the run password out of any files returned to the notebook.
+            secret = self._reader_password.encode('utf-8')
+            for path in self.output_dir.rglob('*'):
+                if path.is_file():
+                    content = path.read_bytes()
+                    if secret in content:
+                        path.write_bytes(content.replace(secret, b'[REDACTED]'))
 
     def cleanup(self):
         if not self.live:
@@ -179,7 +208,7 @@ class DorisMcpLab:
         errors = []
         if self._reader_created:
             try:
-                self.base.doris_query(f"DROP USER '{self.reader_user}'@'%'")
+                self._admin_query("DROP USER %s@'%%'", (self.reader_user,))
                 self._reader_created = False
             except Exception:
                 errors.append('The run-specific MCP reader could not be removed')

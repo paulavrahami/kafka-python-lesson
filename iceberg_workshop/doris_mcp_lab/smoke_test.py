@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -56,6 +57,18 @@ def _metric_rows(data, *, grouped=False):
     return normalized
 
 
+def _verification_failure(config, message, **evidence):
+    """Keep native tool errors reviewable without printing connection secrets."""
+    from doris_mcp_lab.bridge import redact
+    details = {"configuration": config.public_context(), **evidence}
+    serialized = json.dumps(redact(details, config), ensure_ascii=False, default=str)
+    if os.getenv("OPENAI_API_KEY"):
+        serialized = serialized.replace(os.environ["OPENAI_API_KEY"], "[REDACTED]")
+    if len(serialized) > 12_000:
+        serialized = serialized[:12_000] + "... [diagnostic payload truncated]"
+    return AssertionError(message + "\nSanitized MCP evidence: " + serialized)
+
+
 async def verify_mcp(config, expected_metrics):
     """Initialize official stdio, discover the table and verify three queries."""
     from doris_mcp_lab.bridge import ALLOWED_TOOLS, EXPLAIN_TOOL, QUERY_TOOL, TABLES_TOOL, connect
@@ -68,28 +81,45 @@ async def verify_mcp(config, expected_metrics):
         if any(not tool.annotations or not tool.annotations.read_only_hint for tool in bridge.tools):
             raise AssertionError("The discovered workshop tools must be annotated read-only")
         tables = await bridge.call_tool(TABLES_TOOL, {})
-        if tables["is_error"] or not any(item.get("name") == config.table
-                                         for item in tables["data"].get("items", [])):
-            raise AssertionError("The official MCP server could not discover the workshop table")
+        items = tables.get("data", {}).get("items")
+        if (tables["is_error"] or tables.get("status") != "success"
+                or tables.get("data", {}).get("truncated") is not False
+                or not isinstance(items, list)
+                or not any(isinstance(item, dict) and item.get("name") == config.table
+                    and item.get("catalog") == config.catalog
+                    and item.get("database") == config.database
+                    and item.get("type") == "table" for item in items)):
+            raise _verification_failure(config,
+                "The official MCP server could not discover the workshop table",
+                server_info=bridge.server_info, tool_result=tables)
         schema = await bridge.schema()
         section = schema.get("data", {}).get("schema", {})
         columns = section.get("data", {}).get("columns", [])
         if (schema["is_error"] or section.get("status") != "success"
                 or {column.get("column_name") for column in columns} !=
                 {"event_id", "ticket_id", "event_time_ms", "status", "priority"}):
-            raise AssertionError("MCP did not return the exact live workshop table schema")
+            raise _verification_failure(config,
+                "MCP did not return the exact live workshop table schema",
+                server_info=bridge.server_info, tool_result=schema)
         queries = metric_queries(config)
         for name, sql in queries.items():
             result = await bridge.query(sql)
             if result["is_error"] or not result["query_evidence"]:
-                raise AssertionError(f"MCP query did not complete for {name}")
-            rows = _metric_rows(result["data"], grouped=name == "by_priority")
+                raise _verification_failure(config, f"MCP query did not complete for {name}",
+                    server_info=bridge.server_info, tool_result=result)
+            try:
+                rows = _metric_rows(result["data"], grouped=name == "by_priority")
+            except AssertionError as exc:
+                raise _verification_failure(config, str(exc),
+                    server_info=bridge.server_info, tool_result=result) from None
             if rows != expected_metrics[name]:
-                raise AssertionError(f"MCP mismatch for {name}: {rows!r} != {expected_metrics[name]!r}")
+                raise _verification_failure(config, f"MCP mismatch for {name}",
+                    server_info=bridge.server_info, expected=expected_metrics[name], tool_result=result)
             checks[name] = {"sql": sql, "rows": rows, "truncated": False}
         explained = await bridge.call_tool(EXPLAIN_TOOL, {"sql": queries["high_priority"]})
         if explained["is_error"] or not explained["data"]:
-            raise AssertionError("MCP could not return the actual Doris query plan")
+            raise _verification_failure(config, "MCP could not return the actual Doris query plan",
+                server_info=bridge.server_info, tool_result=explained)
 
         # Bypass the notebook's SELECT-only client gate deliberately to prove
         # the official server rejects writes. WHERE 1=0 and the SELECT-only DB
@@ -105,7 +135,8 @@ async def verify_mcp(config, expected_metrics):
                                             if getattr(part, "type", None) == "text"))
         reason = payload.get("error", {}).get("details", {}).get("reason_code")
         if not rejected.is_error or payload.get("mode") != "error" or reason != "QUERY_READ_ONLY_VIOLATION":
-            raise AssertionError("The server did not prove its own read-only SQL rejection")
+            raise _verification_failure(config, "The server did not prove its own read-only SQL rejection",
+                server_info=bridge.server_info, tool_result=payload)
         server_info, protocol = bridge.server_info, bridge.protocol_version
         all_names = bridge.all_tool_names
     # Tests replace only the subprocess command with an explicitly named

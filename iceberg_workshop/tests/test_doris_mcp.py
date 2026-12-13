@@ -18,6 +18,7 @@ import threading
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 WORKSHOP = Path(__file__).resolve().parents[1]
@@ -62,6 +63,39 @@ def final_message(text="יש 5 אירועים ו־4 פניות ייחודיות 
     return response_output([{"id": "msg_fixture", "type": "message", "role": "assistant",
         "status": "completed", "content": [{"type": "output_text", "annotations": [],
             "text": json.dumps({"answer_kind": kind, "answer_he": text}, ensure_ascii=False)}]}])
+
+
+async def native_table_listing(arguments, rows):
+    """Use official metadata handling/normalization; only DB rows are fixtures."""
+    from doris_mcp_server.tools.catalog_handlers import CatalogToolHandlersMixin
+    from doris_mcp_server.tools.domain_catalog import DORIS_DOMAIN_CATALOG
+    from doris_mcp_server.tools.domain_dispatcher import DomainDispatcher, _adapt_arguments
+    from doris_mcp_server.utils.catalog_metadata import DorisCatalogMetadataReader
+    statements = []
+
+    async def execute_query(session_id, sql, params, auth_context):
+        statements.append(sql)
+        return SimpleNamespace(data=rows)
+
+    async def unused_handler(*args, **kwargs):
+        raise AssertionError("An unrelated official handler must not execute in this fixture")
+
+    class Owner(CatalogToolHandlersMixin):
+        @staticmethod
+        def _required_string(values, name):
+            return values[name]
+
+    owner = Owner()
+    owner.catalog_metadata = DorisCatalogMetadataReader(SimpleNamespace(execute_query=execute_query))
+    for migration in DORIS_DOMAIN_CATALOG.legacy_migrations:
+        if not callable(getattr(owner, migration.legacy_handler_name, None)):
+            setattr(owner, migration.legacy_handler_name, unused_handler)
+    dispatcher = DomainDispatcher(owner, None)
+    child = next(child for domain in DORIS_DOMAIN_CATALOG.domains if domain.name == "doris_catalog"
+                 for child in domain.children if child.name == "list_tables")
+    adapted, warnings = _adapt_arguments("adapt:catalog_object_names", arguments)
+    raw = await owner._get_db_table_list_tool(adapted)
+    return dispatcher._normalize_child_result(child, raw, arguments, warnings), statements
 
 
 @contextmanager
@@ -157,8 +191,14 @@ class _FixtureManagers:
                         ("status", "VARCHAR"), ("priority", "VARCHAR"))]}, "warnings": []}}
             child_result = {"status": "success", "data": data, "metadata": {}, "warnings": [], "evidence": []}
         elif name == "doris_catalog_list_tables":
-            child_result = {"status": "success", "data": {"items": [{"name": "ticket_events", "type": "table"}],
-                "next_cursor": None, "truncated": False}, "metadata": {}, "warnings": []}
+            if self.case == "tables-error":
+                return json.dumps({"mode": "error", "domain": domain, "child_tool": child,
+                    "manifest_version": "fixture-1", "error": {"code": "CHILD_EXECUTION_FAILED",
+                        "message": "Catalog denied fixture-doris-password",
+                        "retryable": False, "details": {"reason_code": "CATALOG_ACCESS_DENIED"}}})
+            rows = [] if self.case == "missing-table" else [
+                {"Tables_in_lab_fixture": "ticket_events", "Table_type": "BASE TABLE"}]
+            child_result, _ = await native_table_listing(arguments, rows)
         else:
             sql = arguments["sql"]
             try:
@@ -202,6 +242,38 @@ async def _fixture_server(case):
 
 
 class DorisProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_native_catalog_listing_shape_preserves_scope_and_exact_filter(self):
+        result, statements = await native_table_listing(
+            {"catalog": "lake", "database": "lab_fixture", "pattern": "ticket_events"},
+            [{"Tables_in_lab_fixture": "ticket_events", "Table_type": "BASE TABLE"},
+             {"Tables_in_lab_fixture": "unrelated_table", "Table_type": "BASE TABLE"}])
+        self.assertEqual(statements, ["SHOW FULL TABLES FROM `lake`.`lab_fixture`"])
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["data"]["items"], [{
+            "name": "ticket_events", "type": "table", "raw_type": "BASE TABLE",
+            "catalog": "lake", "database": "lab_fixture", "storage_format": "",
+            "inverted_index_storage_format": ""}])
+        self.assertFalse(result["data"]["truncated"])
+        self.assertIsNone(result["data"]["next_cursor"])
+
+    async def test_smoke_catalog_failures_keep_native_reason_and_redact_secrets(self):
+        from doris_mcp_lab.bridge import DorisMCPError
+        from doris_mcp_lab.lab import metric_rows
+        from doris_mcp_lab.smoke_test import verify_mcp_sync
+        records = fixture_rows()
+        expected = {"totals": metric_rows(records), "by_priority": metric_rows(records, by_priority=True),
+                    "high_priority": metric_rows(records, high_only=True)}
+        for case, evidence in (("tables-error", "CATALOG_ACCESS_DENIED"), ("missing-table", '"items": []')):
+            with self.subTest(case=case), fixture_transport(case):
+                with self.assertRaises(DorisMCPError) as caught:
+                    verify_mcp_sync(fixture_config(), expected)
+            message = str(caught.exception)
+            self.assertIn("Sanitized MCP evidence:", message)
+            self.assertIn(evidence, message)
+            self.assertIn("doris_catalog_list_tables", message)
+            self.assertIn('"database": "lab_fixture"', message)
+            self.assertNotIn(fixture_config().password, message)
+
     async def test_official_protocol_and_query_schema_over_stdio_fixture(self):
         from doris_mcp_lab.bridge import connect
         with fixture_transport():
@@ -354,6 +426,58 @@ class DorisBoundaryTests(unittest.TestCase):
 
 
 class DorisLabTests(unittest.TestCase):
+    def test_reader_admin_uses_bound_mysql_parameters_and_never_http(self):
+        from doris_mcp_lab.lab import DorisMcpLab
+        with tempfile.TemporaryDirectory() as temporary, patch("pymysql.connect") as mysql:
+            lab = DorisMcpLab(live=True, run_id="fixture", output_dir=Path(temporary))
+            lab._baselines["batch1"] = {"snapshot_id": 1}
+            cursor = mysql.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+            with patch.object(lab.base, "doris_query", side_effect=AssertionError("Credential SQL reached HTTP")), \
+                 patch("doris_mcp_lab.lab.http", side_effect=AssertionError("HTTP called")), \
+                 patch("polaris_stack.lab.http", side_effect=AssertionError("HTTP called")), \
+                 patch.object(lab.base, "cleanup", return_value={"status": "fixture-cleanup"}):
+                result = lab.prepare_mcp_account()
+                self.assertEqual(result["status"], "LIVE_READER_CREATED")
+                self.assertTrue(lab._reader_created)
+                lab.cleanup()
+            calls = cursor.execute.call_args_list
+            self.assertEqual(len(calls), 3)
+            create_sql, create_parameters = calls[0].args
+            self.assertEqual(create_parameters, (lab.reader_user, lab._reader_password))
+            self.assertNotIn(lab._reader_password, create_sql)
+            self.assertEqual(calls[1].args, (
+                f"GRANT SELECT_PRIV ON {lab.qualified_table} TO %s@'%%'", (lab.reader_user,)))
+            self.assertEqual(calls[2].args, ("DROP USER %s@'%%'", (lab.reader_user,)))
+            self.assertFalse(lab._reader_created)
+            host, port = lab.base.config["doris_mysql"].rsplit(":", 1)
+            for connection in mysql.call_args_list:
+                self.assertEqual((connection.kwargs["host"], connection.kwargs["port"]), (host, int(port)))
+            self.assertNotIn(lab._reader_password, json.dumps(result))
+            self.assertNotIn(lab._reader_password,
+                "".join(path.read_text() for path in Path(temporary).rglob("*.json")))
+
+    def test_diagnostics_redacts_reader_password_even_when_collection_fails(self):
+        from doris_mcp_lab.lab import DorisMcpLab
+        with tempfile.TemporaryDirectory() as temporary:
+            lab = DorisMcpLab(live=True, run_id="fixture", output_dir=Path(temporary))
+            log = Path(temporary) / "fe.log"
+            for fails in (False, True):
+                def collect():
+                    log.write_text("FE log: " + lab._reader_password + " useful error", encoding="utf-8")
+                    if fails:
+                        raise RuntimeError("Fixture diagnostic collection failed")
+                    return {"log": str(log)}
+                with self.subTest(fails=fails), patch.object(lab.base, "diagnostics", side_effect=collect):
+                    if fails:
+                        with self.assertRaisesRegex(RuntimeError, "Fixture diagnostic"):
+                            lab.diagnostics()
+                    else:
+                        self.assertEqual(lab.diagnostics(), {"log": str(log)})
+                contents = log.read_text(encoding="utf-8")
+                self.assertNotIn(lab._reader_password, contents)
+                self.assertIn("[REDACTED]", contents)
+                self.assertIn("useful error", contents)
+
     def test_offline_lab_stages_and_cleanup_perform_no_network_or_process_work(self):
         from doris_mcp_lab.lab import DorisMcpLab
         with tempfile.TemporaryDirectory() as temporary, \
