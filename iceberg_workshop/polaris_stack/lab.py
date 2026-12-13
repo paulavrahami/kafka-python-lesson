@@ -231,10 +231,13 @@ class PolarisLab:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.namespace, self.topic, self.table = "lab_" + self.run_id, "polaris_tickets_" + self.run_id, "ticket_events"
         self.catalog, self.bucket = "workshop", "polaris-warehouse"
-        self.config = {name + "_url": "http://127.0.0.1:" + str(int(os.getenv(env, default)))
+        # Keep Docker's published ports aligned with the URLs captured by this run,
+        # even if another notebook later changes the process environment.
+        self._port_env = {env: str(int(os.getenv(env, default))) for env, default in PORTS.values()}
+        self.config = {name + "_url": "http://127.0.0.1:" + self._port_env[env]
                        for name, (env, default) in PORTS.items() if name not in {"kafka", "doris_mysql"}}
-        self.config["kafka_bootstrap"] = "127.0.0.1:" + str(int(os.getenv("POLARIS_KAFKA_PORT", 39092)))
-        self.config["doris_mysql"] = "127.0.0.1:" + str(int(os.getenv("POLARIS_DORIS_MYSQL_PORT", 19030)))
+        self.config["kafka_bootstrap"] = "127.0.0.1:" + self._port_env["POLARIS_KAFKA_PORT"]
+        self.config["doris_mysql"] = "127.0.0.1:" + self._port_env["POLARIS_DORIS_MYSQL_PORT"]
         self.config.update(project="ai-polaris-lab", catalog=self.catalog, namespace=self.namespace,
                            table=self.table, topic=self.topic, storage="s3://" + self.bucket + "/")
         self.compose = ["docker", "compose", "--project-name", "ai-polaris-lab", "-f", str(self.folder / "compose.yaml")]
@@ -276,7 +279,7 @@ class PolarisLab:
         with log.open("w", encoding="utf-8") as out:
             p = subprocess.Popen(args, cwd=self.folder, stdout=out, stderr=subprocess.STDOUT,
                                  stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
-                                 text=True, encoding="utf-8")
+                                 text=True, encoding="utf-8", env={**os.environ, **self._port_env})
             try:
                 if input_text is not None:
                     p.stdin.write(input_text)

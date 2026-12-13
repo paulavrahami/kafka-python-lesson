@@ -1,5 +1,7 @@
 # מחברת 5 — Polaris, Flink ו־Doris
 
+> **להתחלה מחדש אחרי `port is already allocated`:** פתחו את [מחברת 5ב החדשה](05b_polaris_doris_fresh_start_HE.ipynb) ופעלו לפי [מדריך ההרצה מחדש](POLARIS_RESTART_QUICKSTART_HE.md). היא בוחרת פורטים פנויים ומכינה מחדש את סביבת Polaris תוך שמירת ה־volumes.
+
 מחברת ההמשך: [05_polaris_multi_engine_HE.ipynb](05_polaris_multi_engine_HE.ipynb).
 
 נריץ סביבה מקומית ב־Docker שבה Kafka מזרים אירועים ל־Flink, ו־Flink כותב לטבלת Iceberg. **גם Flink במצב batch וגם Doris יקראו את אותה טבלה דרך Polaris.** נבדוק שתי אצוות, snapshots והרשאת קריאה בלבד.

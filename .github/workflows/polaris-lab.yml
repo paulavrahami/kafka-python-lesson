@@ -5,7 +5,8 @@ on:
     paths:
       - 'iceberg_workshop/polaris_stack/**'
       - 'iceberg_workshop/05_polaris_multi_engine_HE.ipynb'
-      - 'iceberg_workshop/tests/test_polaris_lab.py'
+      - 'iceberg_workshop/05b_polaris_doris_fresh_start_HE.ipynb'
+      - 'iceberg_workshop/tests/test_polaris*.py'
       - '.github/workflows/polaris-lab.yml'
   workflow_dispatch:
 
@@ -35,11 +36,26 @@ jobs:
       - name: Check Python and helper behavior
         run: |
           python -m compileall -q polaris_stack
-          python -m unittest discover -s tests -p test_polaris_lab.py -v
+          python -m unittest discover -s tests -p 'test_polaris*.py' -v
       - name: Build the isolated lab images
         run: docker compose -f polaris_stack/compose.yaml build
-      - name: Verify Flink and Doris against the shared Polaris catalog
-        run: python polaris_stack/smoke_test.py --live --no-build --output-dir outputs/polaris_ci
+      - name: Verify fresh startup with occupied Flink ports and both query engines
+        run: |
+          python - <<'PY'
+          import socket
+          import subprocess
+          import sys
+          from contextlib import ExitStack
+          with ExitStack() as held:
+              for port in (18081, 28081):
+                  probe = held.enter_context(socket.socket(socket.AF_INET, socket.SOCK_STREAM))
+                  probe.bind(("127.0.0.1", port))
+                  probe.listen(1)
+              subprocess.run([
+                  sys.executable, "polaris_stack/smoke_test.py", "--live", "--fresh-start",
+                  "--no-build", "--output-dir", "outputs/polaris_ci"
+              ], check=True)
+          PY
       - name: Save service logs
         if: always()
         run: |

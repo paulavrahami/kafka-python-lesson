@@ -3,16 +3,22 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from lab import PolarisLab
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from polaris_stack.lab import PolarisLab
+from polaris_stack.startup import prepare_restart
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--no-build", action="store_true")
+    parser.add_argument("--fresh-start", action="store_true", help="Restart this project with available ports; preserve data volumes")
     parser.add_argument("--stop", action="store_true", help="Stop this lab's containers after cleanup; never delete volumes")
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
+    if args.fresh_start:
+        preparation = prepare_restart(live=args.live, restart=True, output_dir=args.output_dir)
+        print("Startup:", json.dumps(preparation, indent=2), flush=True)
     lab = PolarisLab(live=args.live, output_dir=args.output_dir)
     try:
         print(json.dumps(lab.plan(), indent=2), flush=True)
