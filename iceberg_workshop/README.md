@@ -6,7 +6,7 @@
 
 **להרצה מחדש אחרי התנגשות פורטים — מחברת 5ב:** [Doris ו־Polaris עם בחירת פורטים פנויים](05b_polaris_doris_fresh_start_HE.ipynb). עוצרת ומכינה מחדש רק את פרויקט `ai-polaris-lab`, שומרת נתונים ב־volumes ובוחרת פורטים לכל השירותים לפני יצירת הריצה. ברירת המחדל במחברת זו היא הרצה חיה. [הוראות קצרות ל־Windows ו־Cursor](POLARIS_RESTART_QUICKSTART_HE.md).
 
-**חדש — מחברת 5ג (05c):** [Doris דרך שרת MCP רשמי ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb). גילוי כלים וסכמת טבלה, SQL דרך MCP ושאלות בעברית על נתוני Iceberg. עצמאית, ללא Cube, עם סביבת Python ייעודית `.venv-doris-mcp`. [התקנה, מפתח והרצה](DORIS_MCP_QUICKSTART_HE.md).
+**חדש — מחברת 5ג (05c):** [Doris דרך שרת MCP רשמי ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb). גילוי כלים וסכמת טבלה, SQL דרך MCP וצ׳אט Gradio בעברית על נתוני Iceberg, עם מפתח מקובץ `.env`. עצמאית, ללא Cube, עם סביבת Python ייעודית `.venv-doris-mcp`. [התקנה, מפתח והרצה](DORIS_MCP_QUICKSTART_HE.md).
 
 **חדש — מחברת 5:** [Polaris ושני מנועי שאילתות](05_polaris_multi_engine_HE.ipynb), עם Kafka, Flink ו־Doris מעל קטלוג משותף. [התחלה מהירה והוראות Windows](POLARIS_QUICKSTART_HE.md). הסביבה מבודדת מה־Docker של מחברת 2 ואינה דורשת חשבון ענן.
 
@@ -38,7 +38,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [04 — Iceberg מתקדם](04_advanced_iceberg_HE.ipynb) | Partitioning ו־evolution, שינוי סכמה, time travel, upsert/delete ותחזוקת קבצים | Python מקומי; עצמאית ממחברות 2–3 |
 | [05 — Polaris וקטלוג משותף](05_polaris_multi_engine_HE.ipynb) | Kafka → Flink → Iceberg; קריאה ב־Flink וב־Doris, snapshots והרשאות קטלוג | Docker מבודד; [מדריך ההפעלה](POLARIS_QUICKSTART_HE.md) |
 | [05ב — Doris ו־Polaris: התחלה מחדש](05b_polaris_doris_fresh_start_HE.ipynb) | תרגיל מחברת 5 עם אתחול סביבת המעבדה, בחירת פורטים פנויים ומפת כתובות בפועל | Docker; [הוראות התחלה מחדש](POLARIS_RESTART_QUICKSTART_HE.md) |
-| [05ג — Doris MCP ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb) | שרת MCP רשמי, גילוי סכמת טבלה, SQL ושאלות בעברית דרך SDK | Docker ו־`.venv-doris-mcp`; [מדריך הפעלה](DORIS_MCP_QUICKSTART_HE.md) |
+| [05ג — Doris MCP ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb) | שרת MCP רשמי, גילוי סכמת טבלה, SQL וצ׳אט Gradio בעברית עם OpenAI SDK ו־`.env` | Docker ו־`.venv-doris-mcp`; [מדריך הפעלה](DORIS_MCP_QUICKSTART_HE.md) |
 | [06 — Cube ושפה עסקית משותפת](06_cube_doris_semantic_layer_HE.ipynb) | OpenAI → MCP → Cube → Doris; שאלות בעברית, מדדים, SQL ובדיקת רעננות | בסיס Polaris ופרויקט Cube נפרד; [מדריך ההפעלה](CUBE_DORIS_QUICKSTART_HE.md) |
 | [07 — Superset מעל Cube](07_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
 

@@ -14,7 +14,6 @@ import re
 import sqlite3
 import sys
 import tempfile
-import threading
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
@@ -535,54 +534,6 @@ class DorisLabTests(unittest.TestCase):
             lab._baselines["batch2"]["snapshot_id"] = 2
             self.assertEqual(lab.report()["status"], "LIVE_DORIS_MCP_VERIFIED")
 
-
-class DorisWidgetTests(unittest.IsolatedAsyncioTestCase):
-    async def test_widgets_are_offline_on_creation_and_hide_credentials_in_state(self):
-        import ipywidgets as widgets
-        from doris_mcp_lab import chat_ui
-        secret = "fixture-widget-openai-key"
-        config = fixture_config()
-        started, finish = threading.Event(), threading.Event()
-
-        def provider(*args, **kwargs):
-            started.set()
-            if not finish.wait(timeout=5):
-                raise RuntimeError("Fixture provider was not released")
-            return {"status": "LIVE_MCP_ANSWER", "model": "fixture-model",
-                    "answer_he": '<script>fixture</script> ' + secret + config.password,
-                    "query_evidence_available": True,
-                    "tool_trace": [{"data": ["<b>fixture</b>", secret, config.password]}]}
-
-        with patch.object(chat_ui, "ask_doris_sync", side_effect=provider) as client:
-            panel = chat_ui.create_chat_interface(config=config, api_key=secret, model="fixture-model")
-            empty = chat_ui.create_chat_interface(config=config, api_key="")
-            client.assert_not_called()
-            self.assertTrue(empty.children[3].children[0].disabled)
-            serialized = json.dumps(widgets.Widget.get_manager_state(), ensure_ascii=False)
-            self.assertNotIn(secret, serialized)
-            self.assertNotIn(config.password, serialized)
-            button = panel.children[3].children[0]
-            try:
-                button.click()
-                button.click()
-                self.assertTrue(button.disabled)
-                self.assertTrue(await asyncio.to_thread(started.wait, 5))
-                finish.set()
-                async with asyncio.timeout(5):
-                    while button.disabled:
-                        await asyncio.sleep(0.01)
-                self.assertEqual(client.call_count, 1)
-                self.assertIn("&lt;script&gt;", panel.children[5].value)
-                self.assertNotIn("<script>", panel.children[5].value)
-                self.assertIn("[REDACTED]", panel.children[5].value)
-                self.assertIn("&lt;b&gt;", panel.children[6].children[0].value)
-                serialized = json.dumps(widgets.Widget.get_manager_state(), ensure_ascii=False)
-                self.assertNotIn(secret, serialized)
-                self.assertNotIn(config.password, serialized)
-            finally:
-                finish.set()
-                panel.close()
-                empty.close()
 
 
 if __name__ == "__main__":

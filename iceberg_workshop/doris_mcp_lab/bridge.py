@@ -29,7 +29,8 @@ TIMEOUT_MS = 30_000
 CALL_TIMEOUT = 75
 MAX_RESULT_CHARS = 150_000
 PINNED_VERSIONS = {"doris-mcp-server": "1.0.0", "mcp": "2.0.1",
-                   "openai": "3.68.0", "sqlglot": "30.40.0"}
+                   "openai": "3.68.0", "sqlglot": "30.40.0",
+                   "gradio": "6.33.0", "python-dotenv": "1.2.4"}
 
 
 class DorisMCPError(RuntimeError):
@@ -39,7 +40,7 @@ class DorisMCPError(RuntimeError):
 def dependency_versions():
     """Inspect installed package metadata without starting a server or network."""
     result = {"python": sys.version.split()[0], "executable": sys.executable}
-    for package in (*PINNED_VERSIONS, "ipywidgets"):
+    for package in PINNED_VERSIONS:
         try:
             result[package] = metadata.version(package)
         except metadata.PackageNotFoundError:
@@ -51,8 +52,6 @@ def check_dependencies():
     versions = dependency_versions()
     wrong = [f"{name}=={wanted} (found {versions[name]})"
              for name, wanted in PINNED_VERSIONS.items() if versions[name] != wanted]
-    if versions["ipywidgets"] == "NOT_INSTALLED":
-        wrong.append("ipywidgets")
     if sys.version_info < (3, 12) or wrong:
         raise DorisMCPError(
             "Notebook 05c needs Python 3.12+ and its dedicated .venv-doris-mcp. "
@@ -114,6 +113,9 @@ def server_parameters(config):
     env = get_default_environment()
     env.pop("OPENAI_API_KEY", None)
     env.update(
+        # DorisConfig otherwise auto-loads the notebook's .env from its cwd.
+        # All MCP settings are explicit below; the OpenAI key stays in Python.
+        PYTHON_DOTENV_DISABLED="1",
         DORIS_HOST=config.host, DORIS_PORT=str(config.port), DORIS_USER=config.user,
         DORIS_PASSWORD=config.password,
         # MySQL startup needs an internal database; every tool supplies the
