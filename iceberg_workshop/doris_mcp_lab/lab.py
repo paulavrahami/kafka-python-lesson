@@ -109,6 +109,71 @@ class DorisMcpLab:
             raise RuntimeError('Verify batch1 through the official MCP server before publishing batch2')
         return self.base.publish_batch(batch)
 
+    def ensure_batch_published(self, batch):
+        """Publish once, or recheck an already verified Kafka append without sending.
+
+        This does not verify the transformed table or change completed stages.
+        The notebook must still run compare_base and its independent MCP checks.
+        An uncertain attempt must never be retried by producing the batch again.
+        """
+        self._expected(batch)
+        if not self.live:
+            return self._skip('ensure_publish_' + batch)
+        if not self._prepared:
+            raise RuntimeError('Run prepare_base first')
+        if batch == 'batch2' and 'batch1' not in self._mcp_verified:
+            raise RuntimeError('Verify batch1 through the official MCP server before publishing batch2')
+
+        recovery = (' No messages sent. Do not resend or clear the batch state. '
+                    'Collect the first publish error and diagnostics; if delivery cannot '
+                    'be verified, clean up this run, restart the kernel and run the notebook '
+                    'from the beginning.')
+        sent = getattr(self.base, '_sent', None)
+        deliveries = getattr(self.base, '_kafka_batches', None)
+        if not isinstance(sent, dict) or not isinstance(deliveries, dict):
+            raise RuntimeError('Stored Kafka delivery state is missing or malformed.' + recovery)
+        if batch == 'batch1' and ('batch2' in sent or 'batch2' in deliveries):
+            raise RuntimeError('batch2 was already attempted; batch1 can no longer be checked '
+                               'as the first snapshot. Continue with batch2, or use a fresh run '
+                               'to repeat the first snapshot. No messages sent.')
+        if batch not in sent:
+            if batch in deliveries:
+                raise RuntimeError(f'{batch} has delivery proof without its attempt marker.' + recovery)
+            return self.publish_batch(batch)
+
+        confirmed = 'KAFKA_OFFSETS_VERIFIED_PENDING_TABLE_VERIFICATION'
+        if sent[batch] != confirmed:
+            raise RuntimeError(f'{batch} was already attempted, but its Kafka delivery is uncertain.' + recovery)
+        records = self.base.batch1 if batch == 'batch1' else self.base.batch2
+        expected_start = 0 if batch == 'batch1' else len(self.base.batch1)
+        expected_end = expected_start + len(records)
+        expected_proof = {'status': confirmed, 'batch': batch, 'source_records': len(records),
+                          'start_offset': expected_start, 'end_offset': expected_end}
+        proof = deliveries.get(batch)
+        valid_proof = (isinstance(proof, dict)
+                       and all(proof.get(name) == value for name, value in expected_proof.items())
+                       and all(type(proof.get(name)) is int
+                               for name in ('source_records', 'start_offset', 'end_offset')))
+        if not valid_proof:
+            raise RuntimeError(f'{batch} has missing or inconsistent Kafka delivery proof.' + recovery)
+
+        try:
+            current_end = self.base._kafka_end_offset('offset_recheck_' + batch)
+        except Exception as exc:
+            raise RuntimeError(f'Could not recheck the Kafka offset for {batch}. No messages sent. '
+                               'Restore Kafka connectivity and retry this cell; do not resend '
+                               'or clear the batch state.') from exc
+        if type(current_end) is not int or current_end != expected_end:
+            raise RuntimeError(f'Cannot reuse {batch}: Kafka end offset is {current_end!r}; '
+                               f'expected {expected_end}.' + recovery)
+        return self._record('kafka_reuse_' + batch, {
+            'status': 'LIVE_KAFKA_ALREADY_PUBLISHED', 'batch': batch,
+            'source_records': len(records), 'start_offset': expected_start,
+            'end_offset': expected_end, 'current_end_offset': current_end, 'messages_sent': 0,
+            'note': 'Existing Kafka delivery proof and current offset verified; no messages sent. '
+                    'Run compare_base() to verify the transformed Iceberg and Doris data.',
+        })
+
     def compare_base(self, batch):
         expected = self._expected(batch)
         if not self.live:

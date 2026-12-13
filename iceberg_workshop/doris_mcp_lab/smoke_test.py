@@ -192,7 +192,11 @@ def main():
         if args.live:
             print("base", json.dumps(lab.prepare_base(build=not args.no_build)), flush=True)
             for batch in ("batch1", "batch2"):
-                print("publish", batch, json.dumps(lab.publish_batch(batch)), flush=True)
+                print("publish", batch, json.dumps(lab.ensure_batch_published(batch)), flush=True)
+                reused = lab.ensure_batch_published(batch)
+                if reused.get("status") != "LIVE_KAFKA_ALREADY_PUBLISHED" or reused.get("messages_sent") != 0:
+                    raise AssertionError("Repeating the batch step must recheck delivery without producing again")
+                print("repeat_without_resend", batch, json.dumps(reused), flush=True)
                 print("baseline", batch, json.dumps(lab.compare_base(batch)), flush=True)
                 if batch == "batch1":
                     print("reader", json.dumps(lab.prepare_mcp_account()), flush=True)
