@@ -6,7 +6,7 @@ on:
       - 'iceberg_workshop/cube_stack/**'
       - 'iceberg_workshop/polaris_stack/**'
       - 'iceberg_workshop/06_cube_doris_semantic_layer_HE.ipynb'
-      - 'iceberg_workshop/tests/test_cube_lab.py'
+      - 'iceberg_workshop/tests/test_cube*.py'
       - 'iceberg_workshop/tests/test_polaris_lab.py'
       - '.github/workflows/cube-doris-lab.yml'
   workflow_dispatch:
@@ -19,6 +19,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows-mcp-client:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install notebook and MCP dependencies
+        run: python -m pip install -r cube_stack/requirements.txt
+      - name: Verify Windows MCP subprocesses and notebook UI without an OpenAI API call
+        run: python -m unittest discover -s tests -p test_cube_mcp.py -v
   docker-lab:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -30,6 +45,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Install notebook and MCP dependencies
+        run: python -m pip install -r cube_stack/requirements.txt
       - name: Prepare the disposable runner for Doris
         run: sudo sysctl -w vm.max_map_count=2000000
       - name: Validate the Docker configurations
@@ -40,11 +57,23 @@ jobs:
         run: |
           python -m compileall -q polaris_stack cube_stack
           python -m unittest discover -s tests -p test_polaris_lab.py -v
-          python -m unittest discover -s tests -p test_cube_lab.py -v
+          python -m unittest discover -s tests -p 'test_cube*.py' -v
+      - name: Execute the notebook offline without an OpenAI key
+        env:
+          CUBE_LAB_LIVE: '0'
+        run: |
+          python - <<'PY'
+          import nbformat
+          from nbclient import NotebookClient
+          notebook = nbformat.read('06_cube_doris_semantic_layer_HE.ipynb', as_version=4)
+          nbformat.validate(notebook)
+          NotebookClient(notebook, timeout=90, kernel_name='python3').execute()
+          print('All notebook cells executed offline; no Docker or OpenAI call.')
+          PY
       - name: Build the isolated base lab images
         run: docker compose -f polaris_stack/compose.yaml build
-      - name: Verify live Cube metrics against Doris and the Polaris Iceberg table
-        run: python cube_stack/smoke_test.py --live --no-build --output-dir outputs/cube_ci
+      - name: Verify live Cube and MCP against Doris and the Polaris Iceberg table
+        run: python cube_stack/smoke_test.py --live --no-build --fresh-start --mcp --output-dir outputs/cube_ci
       - name: Save base service logs
         if: always()
         run: |

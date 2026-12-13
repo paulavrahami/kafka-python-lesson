@@ -2,9 +2,11 @@
 
 פתחו את [06_cube_doris_semantic_layer_HE.ipynb](06_cube_doris_semantic_layer_HE.ipynb).
 
+**עדכון 13 בדצמבר 2026:** אותה מחברת כוללת ממשק שאלות בעברית דרך MCP ו־OpenAI, בחירת פורטים פנויים ואתחול שירותי המעבדה תוך שמירת volumes. [הוראות העדכון, המפתח והממשק](CUBE_MCP_QUICKSTART_HE.md). ברירת המחדל כעת היא הרצה חיה, והניקוי ידני כדי לאפשר שאלות לאחר Run All.
+
 התרגיל מוסיף **שכבה סמנטית עם מונחים עסקיים בעברית** למעבדת Kafka, Flink, Iceberg ו־Polaris. נגדיר פעם אחת את „מספר אירועים תקינים” ואת „מספר פניות ייחודיות באירועים”, נבקש אותם דרך Cube, ונשווה את התוצאה ל־SQL ישיר ב־Doris ולחישוב Python. נבדוק גם שהמדדים מתעדכנים אחרי אצווה נוספת, בלי להפעיל מחדש את Cube.
 
-Cube משתמש ב־**MySQL driver** כדי להתחבר לממשק MySQL של Doris. זהו ניסוי תאימות מוגדר לגרסאות ולשאילתות שבמעבדה, ולא מחבר Doris ייעודי ורשמי של Cube. אין צורך בחשבון Cube Cloud, ב־Confluent או במפתחות ענן.
+Cube משתמש ב־**MySQL driver** כדי להתחבר לממשק MySQL של Doris. זהו ניסוי תאימות מוגדר לגרסאות ולשאילתות שבמעבדה, ולא מחבר Doris ייעודי ורשמי של Cube. אין צורך בחשבון Cube Cloud או ב־Confluent. שליפת המדדים ובדיקת MCP אינן דורשות מפתח ענן; ממשק השפה הטבעית דורש מפתח OpenAI מקומי.
 
 ## המבנה שהמחברת מפעילה
 
@@ -26,9 +28,9 @@ Cube פונה ל־Doris. Doris פונה ל־Polaris לפתרון הטבלה ול
 | שירותי בסיס | `polaris_stack`, בפרויקט `ai-polaris-lab` ממחברת 5 |
 | פרויקט Cube | `ai-cube-doris-lab`, נפרד מהבסיס |
 | רשת משותפת | `ai-polaris-lab_default` |
-| Cube REST API מהמחשב | `http://127.0.0.1:14000` |
+| Cube REST API מהמחשב | פורט מועדף `14000`; הכתובת המודפסת במחברת היא הקובעת |
 | Cube אל Doris מתוך Docker | `doris:9030` |
-| Doris מהמחשב | HTTP ב־`18080`, MySQL ב־`19030` |
+| Doris מהמחשב | פורטים פנויים נבחרים ומודפסים בתא ההכנה |
 | נתוני הריצה | topic ו־namespace חדשים לכל ריצה |
 | גרסאות הניסוי | Cube Core `1.8.39`, Doris `4.1.5`; תמונות מקובעות ב־Compose |
 
@@ -66,7 +68,7 @@ cd kafka-python-lesson\iceberg_workshop
 ```powershell
 uv python install 3.12
 uv venv --python 3.12 .venv-polaris
-uv pip install --python .venv-polaris\Scripts\python.exe -r polaris_stack\requirements.txt
+uv pip install --python .venv-polaris\Scripts\python.exe -r cube_stack\requirements.txt
 .\.venv-polaris\Scripts\python.exe -m ipykernel install --user --name polaris-lab --display-name "Python - Polaris Lab"
 ```
 
@@ -88,7 +90,7 @@ uv pip install --python .venv-polaris\Scripts\python.exe -r polaris_stack\requir
 ```bash
 uv python install 3.12
 uv venv --python 3.12 .venv-polaris
-uv pip install --python .venv-polaris/bin/python -r polaris_stack/requirements.txt
+uv pip install --python .venv-polaris/bin/python -r cube_stack/requirements.txt
 .venv-polaris/bin/python -m jupyterlab
 ```
 
@@ -96,7 +98,7 @@ uv pip install --python .venv-polaris/bin/python -r polaris_stack/requirements.t
 
 ## 3. מריצים פעם אחת ללא שירותים
 
-השאירו בתא הבקרה:
+לבדיקה מקומית ללא שירותים, שנו במפורש בתא הבקרה:
 
 ```python
 RUN_LIVE_CUBE = False
@@ -138,9 +140,9 @@ SHOW_DIAGNOSTICS = False
 7. מציגה את ה־SQL שנוצר בפועל על ידי Cube.
 8. שולחת אצווה שנייה, ממתינה ל־snapshot חדש וחוזרת על בדיקות המדדים.
 9. מוכיחה שמופע Cube נשאר זהה ושהתוצאה המעודכנת מתקבלת עם `cache="no-cache"`.
-10. שומרת דוח ומנקה את המשימה ואת שירות Cube של הריצה.
+10. בודקת קריאות MCP, מציגה ממשק שאלות OpenAI ושומרת דוח. השירותים נשארים פעילים עד שתפעילו את תא הניקוי עם `CLEAN_UP_NOW=True`.
 
-אם שירותי הבסיס כבר פעילים ונקיים ממשימה קודמת, אפשר לבחור `START_BASE_STACK_AUTOMATICALLY=False`. עדיין מתבצעות בדיקות המוכנות והכנת משאבי הריצה. הדגל הזה אינו מדלג על הפעלת Cube.
+במחברת המעודכנת השאירו `START_BASE_STACK_AUTOMATICALLY=True`: תא ההכנה מאתחל את פרויקטי המעבדה ובוחר פורטים לפני יצירת הריצה.
 
 ## 5. איזו תוצאה צריך לראות?
 
@@ -171,14 +173,14 @@ SHOW_DIAGNOSTICS = False
 
 הגדרות אלו ותיאורי המשמעות נמצאים ב־[ticket_events.js](cube_stack/conf/model/ticket_events.js). ה־`title` הוא שם תצוגה; ה־`description` מסביר את המונח; ה־`sql` וה־`type` קובעים את החישוב. המחברת קוראת אותם מה־API בפועל ומציגה את המילון.
 
-האחידות מתקבלת כשצרכני הנתונים פונים למודל המשותף. יישום שעוקף את Cube ומגדיר SQL משלו עדיין יכול לחשב מדד אחר. הגדרת מונחים גם אינה מתרגמת אוטומטית כל שאלה חופשית בעברית; ניתן לבנות מעל המודל ממשק שפה כשלב נוסף.
+האחידות מתקבלת כשצרכני הנתונים פונים למודל המשותף. יישום שעוקף את Cube ומגדיר SQL משלו עדיין יכול לחשב מדד אחר. סעיף 14 במחברת מוסיף ממשק שפה טבעית שמפעיל OpenAI ואת כלי MCP מעל המודל. פירוט והרצה ב־[מדריך MCP](CUBE_MCP_QUICKSTART_HE.md).
 
 ## 7. תקלות נפוצות
 
 | סימפטום | מה לבדוק ולעשות |
 |---|---|
 | `No module named cube_stack` | פתחו את כל המאגר; שתי תיקיות ה־stack חייבות להיות ליד המחברת. הריצו מחדש מהתא הראשון. |
-| `port is already allocated` עבור `14000` | בחרו פורט אחר לפני יצירת `lab`, כמוסבר להלן. |
+| `port is already allocated` | תא ההכנה בוחר פורטים פנויים. אם שירות אחר תפס פורט לאחר הבדיקה, נקו והתחילו ריצה חדשה. |
 | הודעה שחסרים שני Flink slots | נקו את המשימה ממחברת 5 או מריצה קודמת. המעבדה אינה מבטלת אוטומטית משימות של ריצה אחרת. |
 | הודעה שריצה אחרת מחזיקה את Cube | הריצו את תא הניקוי של הריצה הקודמת. אין להריץ שתי מחברות 6 במקביל באותו פרויקט Cube. |
 | HTTP 403 בפתיחת `/meta` בדפדפן | ה־API דורש JWT. בקשה ללא Authorization אמורה להידחות; המחברת יוצרת את טוקן המעבדה בעצמה. |
@@ -200,7 +202,7 @@ os.environ["CUBE_LAB_API_PORT"] = "14001"
 
 תא הניקוי מפסיק את פרויקט Cube של הריצה, מבטל את משימת Flink שלה וסוגר sessions. הוא **משאיר את שירותי הבסיס ואת ה־volumes**. משתמש Doris שנוצר לריצה נשמר עם הרשאת SELECT לטבלת אותה ריצה בלבד.
 
-להמשך חקירה ידנית, עצרו לפני תא הניקוי. בסיום הפעילו אותו, ואז התחילו ריצה חדשה כדי לשלוח שוב את האצוות.
+תא הניקוי כבוי כברירת מחדל: `CLEAN_UP_NOW=False`. בסיום השאלות שנו באותו תא ל־`True` והריצו אותו. לאחר מכן התחילו ריצה חדשה כדי לשלוח שוב את האצוות.
 
 אם ה־kernel כבר נסגר ואינכם יכולים להפעיל את הניקוי שלו, אפשר לעצור ידנית את **שתי מעבדות ה־Docker המקומיות**, מתוך `iceberg_workshop`, בתנאי שאף תלמיד או מחברת אחרת אינם משתמשים בהן כעת:
 
@@ -216,7 +218,7 @@ docker compose -f polaris_stack/compose.yaml down --remove-orphans
 המסלול המקביל למחברת, מתוך `iceberg_workshop` ובאותה סביבת Python:
 
 ```powershell
-.\.venv-polaris\Scripts\python.exe cube_stack\smoke_test.py --live
+.\.venv-polaris\Scripts\python.exe cube_stack\smoke_test.py --live --fresh-start --mcp
 ```
 
 בלי `--live` מתקבל תכנון בלבד. הבדיקה החיה מנקה את משאביה בסיום, גם אם מתרחש כשל. אין להפעיל אותה במקביל למחברת חיה באותו stack.
