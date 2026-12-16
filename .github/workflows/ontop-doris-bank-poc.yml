@@ -53,6 +53,8 @@ jobs:
         run: docker compose -f polaris_stack/compose.yaml build minio
       - name: Pull the pinned Ontop endpoint
         run: docker pull ontop/ontop:5.5.0
+      - name: Build the narrow Doris string-cast compatibility adapter
+        run: python -m ontop_bank_poc.build_adapter "$RUNNER_TEMP/ontop-jdbc"
       - name: Run SPARQL versus SQL, inference and live-source-change checks
         run: >-
           python -m ontop_bank_poc.run

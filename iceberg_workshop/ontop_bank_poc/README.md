@@ -23,6 +23,7 @@ stack, Java 21, and the bank lab's Python dependencies:
 python -m pip install -r cube_bank_lab/requirements.txt
 python -m ontop_bank_poc.download_jdbc outputs/ontop_jdbc
 docker pull ontop/ontop:5.5.0
+python -m ontop_bank_poc.build_adapter outputs/ontop_jdbc
 python -m ontop_bank_poc.run --live --jdbc-dir outputs/ontop_jdbc
 ```
 
@@ -60,12 +61,23 @@ The runner tries these modes in order and records every attempted mode:
 2. `external_explicit_metadata`: the same tables and query path, with a metadata
    JSON obtained from actual JDBC `SELECT ... LIMIT 0` results. No source rows,
    primary keys, foreign keys, or other constraints are invented by the adapter.
-3. `internal_views_auto`: ordinary internal Doris SQL views over the same
+3. `external_explicit_metadata_doris_types`: the same external tables, metadata,
+   ontology, and queries, plus a narrow Java type-factory adapter for Doris string
+   casts. The first live run found that Ontop's MySQL type factory emitted
+   `CHAR CHARACTER SET utf8`, which Doris rejected for Customer 360, after the
+   other nine cases had passed. The adapter changes that string-cast target;
+   the baseline mode is retained to expose the compatibility difference.
+4. `internal_views_auto`: ordinary internal Doris SQL views over the same
    external tables, allowing two-part table names. The views contain no copied
    data. This is recorded as a separate workaround if it is required.
 
 The runner stops at the first mode that passes all ten queries. It then runs the
 ontology controls and live-change check against that successful mode.
+
+The type adapter is built against the libraries of the exact Ontop Docker image,
+without a separate Maven dependency resolution. Its build manifest records the
+source and JAR hashes. It is enabled only in the explicitly named adapter mode;
+it is not an officially supplied Ontop Doris driver.
 
 ## Evidence and interpretation
 

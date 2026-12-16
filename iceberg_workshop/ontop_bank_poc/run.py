@@ -28,6 +28,8 @@ from .runtime import OntopEndpoint
 
 HERE = Path(__file__).resolve().parent
 IMAGE = "ontop/ontop:5.5.0"
+METADATA_MODES = {"external_explicit_metadata", "external_explicit_metadata_doris_types"}
+DORIS_TYPES_MODE = "external_explicit_metadata_doris_types"
 EMPTY_ONTOLOGY = '@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:bank-poc:no-inference> a owl:Ontology .\n'
 
 
@@ -130,11 +132,13 @@ class Experiment:
             raise RuntimeError(f"{label} failed with exit {result.returncode}: {output[-8000:]}")
         return result.stdout
 
-    def connection_properties(self, host, port, database):
+    def connection_properties(self, host, port, database, doris_types=False):
         return (f"jdbc.url=jdbc:mysql://{host}:{port}/{database}?useSSL=false&serverTimezone=UTC"
                 "&useCursorFetch=true&readOnlyPropagatesToServer=false&connectTimeout=10000&socketTimeout=60000\n"
                 f"jdbc.user={self.lab.db_user}\njdbc.password={self.lab._db_password}\n"
-                "jdbc.driver=com.mysql.cj.jdbc.Driver\n")
+                "jdbc.driver=com.mysql.cj.jdbc.Driver\n"
+                + ("it.unibz.inf.ontop.model.type.DBTypeFactory=workshop.ontop.DorisDBTypeFactory\n"
+                   if doris_types else ""))
 
     def prepare_reader(self):
         self.lab.base.doris_query(
@@ -185,7 +189,9 @@ class Experiment:
         ontology = EMPTY_ONTOLOGY if no_ontology else (HERE / "ontology.ttl").read_text(encoding="utf-8")
         (config / "ontology.ttl").write_text(ontology, encoding="utf-8")
         database = self.view_database if mode == "internal_views_auto" else "information_schema"
-        (config / "connection.properties").write_text(self.connection_properties("doris", 9030, database), encoding="utf-8")
+        (config / "connection.properties").write_text(
+            self.connection_properties("doris", 9030, database, doris_types=(mode == DORIS_TYPES_MODE)),
+            encoding="utf-8")
         if metadata is not None:
             shutil.copyfile(metadata, config / "db-metadata.json")
         evidence = self.output / name
@@ -209,19 +215,24 @@ class Experiment:
             sql_rows = normalize(self.lab.base.doris_query(case["sql"]), case) if compare_sql else None
             if compare_sql and sql_rows != target:
                 raise AssertionError(f"Direct SQL differs from fixture: expected={target!r}, observed={sql_rows!r}")
+            # Save reformulation before executing, including when Doris rejects SQL.
+            try:
+                reformulation = endpoint.reformulate(case["query"])
+                (evidence / (case["name"] + ".reformulation.txt")).write_text(
+                    self.redact(reformulation), encoding="utf-8")
+                sql_start = reformulation.find("\nSELECT ")
+                sql = reformulation[sql_start + 1:] if sql_start >= 0 else reformulation
+                (evidence / (case["name"] + ".generated.sql")).write_text(self.redact(sql), encoding="utf-8")
+                record["generated_sql_saved"] = True
+            except Exception as exc:
+                record["generated_sql_saved"] = False
+                record["generated_sql_error"] = self.redact(exc)
             payload = endpoint.query(case["query"])
             self.write_json(evidence / (case["name"] + ".sparql.json"), payload)
             actual = normalize(sparql_rows(payload, case), case)
             record.update(expected=target, sql=sql_rows, sparql=actual)
             if actual != target:
                 raise AssertionError(f"SPARQL differs: expected={target!r}, observed={actual!r}")
-            try:
-                sql = endpoint.reformulate(case["query"])
-                (evidence / (case["name"] + ".generated.sql")).write_text(self.redact(sql), encoding="utf-8")
-                record["generated_sql_saved"] = True
-            except Exception as exc:
-                record["generated_sql_saved"] = False
-                record["generated_sql_error"] = self.redact(exc)
             record["status"] = "PASSED"
         except Exception as exc:
             record["error"] = self.redact(f"{type(exc).__name__}: {exc}")
@@ -295,6 +306,9 @@ class Experiment:
         try:
             if not shutil.which("docker"):
                 raise RuntimeError("Docker is required for --live. Run the committed GitHub Actions workflow or Docker Desktop.")
+            adapter_manifest = self.args.jdbc_dir / "adapter_build.json"
+            if adapter_manifest.is_file():
+                self.report["doris_type_adapter_build"] = json.loads(adapter_manifest.read_text(encoding="utf-8"))
             self.report["seed_verification"] = self.lab.prepare(build=not self.args.no_build)
             self.prepare_reader()
             self.report["ontop_image_digests"] = self.command(
@@ -303,16 +317,19 @@ class Experiment:
                 metadata = self.export_jdbc_metadata()
             except Exception as exc:
                 self.report["jdbc_metadata_export"] = {"status": "FAILED", "error": self.redact(exc)}
-            for mode in ["external_auto", "external_explicit_metadata", "internal_views_auto"]:
+            for mode in ["external_auto", "external_explicit_metadata", DORIS_TYPES_MODE, "internal_views_auto"]:
                 mode_result = {"name": mode, "status": "FAILED", "cases": []}
                 self.report["modes"].append(mode_result)
                 try:
-                    if mode == "external_explicit_metadata" and metadata is None:
+                    if mode in METADATA_MODES and metadata is None:
                         mode_result.update(status="SKIPPED", reason="JDBC metadata export failed")
+                        continue
+                    if mode == DORIS_TYPES_MODE and not (self.args.jdbc_dir / "ontop-doris-types-5.5.0.jar").is_file():
+                        mode_result.update(status="SKIPPED", reason="Build the narrow Doris string-cast adapter first")
                         continue
                     if mode == "internal_views_auto":
                         self.create_views()
-                    candidate_metadata = metadata if mode == "external_explicit_metadata" else None
+                    candidate_metadata = metadata if mode in METADATA_MODES else None
                     endpoint, evidence = self.start_endpoint(mode, candidate_metadata)
                     for case in build_cases(self.lab.namespace):
                         mode_result["cases"].append(self.run_case(endpoint, evidence, case))
@@ -330,7 +347,12 @@ class Experiment:
             if winner is None:
                 raise AssertionError("No tested Ontop mapping mode passed all bank cases")
             self.report["successful_mode"] = winner
-            self.negative_controls(winner, metadata if winner == "external_explicit_metadata" else None)
+            self.report["compatibility_adjustments"] = {
+                "explicit_jdbc_metadata": winner in METADATA_MODES,
+                "doris_string_cast_adapter": winner == DORIS_TYPES_MODE,
+                "internal_sql_views": winner == "internal_views_auto",
+            }
+            self.negative_controls(winner, metadata if winner in METADATA_MODES else None)
             self.live_change(self.ep, winning_evidence)
             self.report["status"] = "LIVE_VIRTUAL_GRAPH_VERIFIED"
             self.report["limitations"] = [
