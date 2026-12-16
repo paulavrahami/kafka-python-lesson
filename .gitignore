@@ -13,3 +13,6 @@ confluent-cloud*.properties.*
 !confluent-cloud.properties.example
 .DS_Store
 Thumbs.db
+
+# Notebook runtime outputs, generated models and temporary credentials.
+iceberg_workshop/outputs/

@@ -4,6 +4,10 @@
 
 **להתחלה: [מדריך ההתקנה והמעבדות בעברית](README_HE.md).**
 
+**חדש — מחברות 08–09:** [מגשי נתונים בנקאיים ללא סינון לפי משתמש](08_cube_bank_data_products_HE.ipynb), ולאחריה [מנהלי סניפים והרשאות גם דרך MCP וצ׳אט](09_cube_branch_permissions_HE.ipynb). שתי מחברות עצמאיות עם לקוחות, פיקדונות, הלוואות, שירות, נציגים ומנהלים; Gradio בעברית, OpenAI מ־`.env`, ומגשים הנאכפים ב־Cube. [התקנה, עדכון מ־Git והרצה](BANK_DATA_PRODUCTS_QUICKSTART_HE.md).
+
+**מטלה 3 — ליגת השירות בבנק:** [דרישות מלאות, ניקוד, הרשאות, בדיקות והגשה ב־Git](ASSIGNMENT_03_BANK_SERVICE_LEAGUE_HE.md). המטלה מחייבת את כל הארכיטקטורה: Kafka, Flink, Iceberg/MinIO, Polaris/PostgreSQL, Doris, Cube, Superset, MCP ו־Gradio/OpenAI. [20 מקרי התחרות המשותפים](assignment_03_bank_service_cases.json). כל מחברות הסדנה כוללות כעת איור ארכיטקטורה רלוונטי; הקוד במחברות הקיימות נשמר.
+
 **להרצה מחדש אחרי התנגשות פורטים — מחברת 5ב:** [Doris ו־Polaris עם בחירת פורטים פנויים](05b_polaris_doris_fresh_start_HE.ipynb). עוצרת ומכינה מחדש רק את פרויקט `ai-polaris-lab`, שומרת נתונים ב־volumes ובוחרת פורטים לכל השירותים לפני יצירת הריצה. ברירת המחדל במחברת זו היא הרצה חיה. [הוראות קצרות ל־Windows ו־Cursor](POLARIS_RESTART_QUICKSTART_HE.md).
 
 **חדש — מחברת 5ג (05c):** [Doris דרך שרת MCP רשמי ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb). גילוי כלים וסכמת טבלה, SQL דרך MCP וצ׳אט Gradio בעברית על נתוני Iceberg, עם מפתח מקובץ `.env`. עצמאית, ללא Cube, עם סביבת Python ייעודית `.venv-doris-mcp`. [התקנה, מפתח והרצה](DORIS_MCP_QUICKSTART_HE.md).
@@ -41,6 +45,8 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [05ג — Doris MCP ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb) | שרת MCP רשמי, גילוי סכמת טבלה, SQL וצ׳אט Gradio בעברית עם OpenAI SDK ו־`.env` | Docker ו־`.venv-doris-mcp`; [מדריך הפעלה](DORIS_MCP_QUICKSTART_HE.md) |
 | [06 — Cube ושפה עסקית משותפת](06_cube_doris_semantic_layer_HE.ipynb) | Gradio ו־OpenAI → MCP → Cube → Doris; צ׳אט בעברית, קטלוג מדדים, SQL ובדיקת רעננות | בסיס Polaris ופרויקט Cube נפרד; [מדריך ההפעלה](CUBE_DORIS_QUICKSTART_HE.md) |
 | [07 — Superset מעל Cube](07_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
+| [08 — מגשי נתונים בנקאיים](08_cube_bank_data_products_HE.ipynb) | שני לקוחות בשני סניפים; שירות עם לקוח ונציג; קטלוג, MCP וצ׳אט ללא סינון עסקי לפי משתמש | שני פרויקטי Docker ייחודיים לריצה, נתוני Iceberg סינתטיים ו־Cube; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
+| [09 — הרשאות מנהלי סניפים](09_cube_branch_permissions_HE.ipynb) | אותן שאלות תחת שני מנהלים; JWT מאומת, מדיניות Cube ובדיקת בקשה לסניף אחר | עצמאית ממחברת 08; התחברות Gradio נפרדת לכל מנהל; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
 
 ## מה אומת במחברות 1–4
 

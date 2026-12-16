@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+<rect width="1600" height="1100" fill="#f5f7fc"/>
+<defs>
+<marker id="a2366ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2366ad"/></marker>
+<marker id="a138475" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#138475"/></marker>
+<marker id="a7343c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7343c7"/></marker>
+<marker id="ab77517" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b77517"/></marker>
+<marker id="a4d6281" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6281"/></marker>
+</defs>
+<text x="800" y="54" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="34" font-weight="700" fill="#20334d" direction="rtl">מחברת 02 — צינור מקומי וטבלת Iceberg</text>
+<text x="800" y="99" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="700" fill="#4d6281">קו מלא: נתונים או קבצים; קו מקווקו: קטלוג ומטא־נתונים</text>
+<rect x="60" y="160" width="310" height="130" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="215.0" y="200" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Python producer</text>
+<text x="215.0" y="237" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">שתי אצוות אירועים</text>
+<rect x="470" y="160" width="310" height="130" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="625.0" y="200" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Kafka</text>
+<text x="625.0" y="237" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Raw event topic</text>
+<rect x="880" y="160" width="310" height="130" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1035.0" y="200" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Flink</text>
+<text x="1035.0" y="237" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Validate + normalize</text>
+<path d="M 370 225 L 470 225" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 780 225 L 880 225" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="70" y="460" width="370" height="140" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="255.0" y="500" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">PyIceberg reader</text>
+<text x="255.0" y="537" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">סריקה וקריאת snapshot קודם</text>
+<rect x="590" y="460" width="390" height="140" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="785.0" y="500" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Iceberg REST catalog</text>
+<text x="785.0" y="537" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Table location + commit</text>
+<rect x="1070" y="460" width="430" height="180" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1285.0" y="500" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">MinIO</text>
+<text x="1285.0" y="537" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Iceberg metadata / manifests</text>
+<text x="1285.0" y="569" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Parquet data files</text>
+<path d="M 1035 290 L 1035 350 L 785 350 L 785 460" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<rect x="787.0" y="313" width="66" height="31" rx="6" fill="#f5f7fc"/>
+<text x="820" y="336" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">Commit</text>
+<path d="M 1120 290 L 1285 290 L 1285 460" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="1309.5" y="357" width="121" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1370" y="380" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#138475">Write files</text>
+<path d="M 440 510 L 590 510" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<path d="M 255 600 L 255 720 L 1285 720 L 1285 640" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="685.5" y="683" width="209" height="31" rx="6" fill="#f5f7fc"/>
+<text x="790" y="706" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#7343c7">Read files directly</text>
+<rect x="100" y="830" width="1400" height="150" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="800.0" y="870" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Iceberg: snapshots + manifests + file references</text>
+<text x="800.0" y="907" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">הקטלוג פותר את הטבלה. הקורא והכותב ניגשים ישירות ל־MinIO.</text>
+<text x="800.0" y="939" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">SQL Gateway מגיש את ה־SQL ל־Flink; הוא אינו מנוע עיבוד נוסף.</text>
+</svg>

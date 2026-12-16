@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="950" viewBox="0 0 1600 950">
+<rect width="1600" height="950" fill="#f5f7fc"/>
+<defs>
+<marker id="a2366ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2366ad"/></marker>
+<marker id="a138475" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#138475"/></marker>
+<marker id="a7343c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7343c7"/></marker>
+<marker id="ab77517" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b77517"/></marker>
+<marker id="a4d6281" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6281"/></marker>
+</defs>
+<text x="800" y="54" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="34" font-weight="700" fill="#20334d" direction="rtl">מחברת 01 — אותו מידע, שישה ייצוגים</text>
+<text x="800" y="99" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="700" fill="#4d6281">ניסוי מקומי: סכמה, כתיבה, שחזור ערכים ומדידת קריאה</text>
+<rect x="510" y="155" width="580" height="120" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="800.0" y="195" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Python records + Arrow schema</text>
+<text x="800.0" y="232" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">אירועי תמיכה סינתטיים וטיפוסים מפורשים</text>
+<rect x="60" y="390" width="460" height="150" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="290.0" y="430" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">CSV / JSON / JSONL</text>
+<text x="290.0" y="467" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Text + explicit reading contract</text>
+<path d="M 800 275 L 800 325 L 290 325 L 290 390" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 290 540 L 290 615 L 800 615 L 800 685" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="570" y="390" width="460" height="150" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="800.0" y="430" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Avro</text>
+<text x="800.0" y="467" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Writer schema + blocks</text>
+<path d="M 800 275 L 800 325 L 800 325 L 800 390" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 800 540 L 800 615 L 800 615 L 800 685" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="1080" y="390" width="460" height="150" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1310.0" y="430" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Parquet / ORC</text>
+<text x="1310.0" y="467" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Columnar data + statistics</text>
+<path d="M 800 275 L 800 325 L 1310 325 L 1310 390" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 1310 540 L 1310 615 L 800 615 L 800 685" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="370" y="685" width="860" height="150" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="800.0" y="725" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Read → compare → measure</text>
+<text x="800.0" y="762" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">שחזור זהה של ערכים וטיפוסים</text>
+<text x="800.0" y="794" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">בחירת עמודות, סינון, גודל קובץ וזמן קריאה</text>
+<text x="800" y="904" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#4d6281" direction="rtl">קבצים בתיקיית ריצה מקומית; אין כאן שירות קטלוג או Docker</text>
+</svg>

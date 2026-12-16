@@ -10,11 +10,17 @@ RUN set -eu; \
     download() { \
       artifact="$1"; \
       destination="/opt/flink/lib/${artifact##*/}"; \
-      wget -nv --tries=5 --waitretry=5 --timeout=45 --retry-connrefused \
-        --retry-on-http-error=429,500,502,503,504 \
-        -O "${destination}.part" \
-        "https://repo.maven.apache.org/maven2/${artifact}"; \
-      mv "${destination}.part" "${destination}"; \
+      for central in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2; do \
+        if wget -nv --tries=3 --waitretry=3 --timeout=30 --retry-connrefused \
+          --retry-on-http-error=429,500,502,503,504 \
+          -O "${destination}.part" "${central}/${artifact}"; then \
+          mv "${destination}.part" "${destination}"; \
+          return 0; \
+        fi; \
+        rm -f "${destination}.part"; \
+      done; \
+      printf 'Unable to download from either official Maven Central HTTPS endpoint: %s\n' "$artifact" >&2; \
+      return 1; \
     }; \
     mkdir -p /opt/flink/var/checkpoints /opt/flink/var/savepoints; \
     download org/apache/flink/flink-sql-connector-kafka/3.4.0-1.20/flink-sql-connector-kafka-3.4.0-1.20.jar; \

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+<rect width="1600" height="1120" fill="#f5f7fc"/>
+<defs>
+<marker id="a2366ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2366ad"/></marker>
+<marker id="a138475" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#138475"/></marker>
+<marker id="a7343c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7343c7"/></marker>
+<marker id="ab77517" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b77517"/></marker>
+<marker id="a4d6281" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6281"/></marker>
+</defs>
+<text x="800" y="54" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="34" font-weight="700" fill="#20334d" direction="rtl">מחברת 03 — Kafka ו־Flink מנוהלים, ואז Tableflow</text>
+<text x="800" y="99" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="700" fill="#4d6281">הענן והאזור נקבעים לפי סביבת Confluent הקיימת: AWS או Google Cloud</text>
+<rect x="45" y="170" width="335" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="212.5" y="210" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Python + Avro</text>
+<text x="212.5" y="247" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Schema Registry IDs</text>
+<rect x="435" y="170" width="335" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="602.5" y="210" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Raw Kafka</text>
+<text x="602.5" y="247" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Source events</text>
+<rect x="825" y="170" width="335" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="992.5" y="210" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Managed Flink</text>
+<text x="992.5" y="247" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">LOWER(priority) + filter</text>
+<rect x="1215" y="170" width="335" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1382.5" y="210" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Curated Kafka</text>
+<text x="1382.5" y="247" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Normalized events</text>
+<path d="M 380 240 L 435 240" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 770 240 L 825 240" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 1160 240 L 1215 240" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="1215" y="430" width="335" height="130" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1382.5" y="470" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Tableflow</text>
+<text x="1382.5" y="507" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Managed materialization</text>
+<path d="M 1382 310 L 1382 430" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="690" y="715" width="430" height="150" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="905.0" y="755" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">REST Catalog</text>
+<text x="905.0" y="792" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Iceberg metadata</text>
+<text x="905.0" y="824" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Temporary credentials</text>
+<rect x="1170" y="715" width="380" height="150" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1360.0" y="755" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Managed storage</text>
+<text x="1360.0" y="792" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">S3 / GCS</text>
+<text x="1360.0" y="824" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Iceberg + Parquet files</text>
+<path d="M 1300 560 L 1300 615 L 905 615 L 905 715" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<rect x="912.0" y="578" width="176" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1000" y="601" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">Publish snapshot</text>
+<path d="M 1430 560 L 1430 715" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="1394.5" y="634" width="121" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1455" y="657" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#138475">Write files</text>
+<rect x="70" y="715" width="430" height="150" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="285.0" y="755" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">PyIceberg</text>
+<text x="285.0" y="792" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Catalog authentication</text>
+<text x="285.0" y="824" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Snapshot scan</text>
+<path d="M 500 755 L 690 755" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<rect x="545.5" y="717" width="99" height="31" rx="6" fill="#f5f7fc"/>
+<text x="595" y="740" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">LoadTable</text>
+<path d="M 285 865 L 285 955 L 1360 955 L 1360 865" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="658.0" y="918" width="374" height="31" rx="6" fill="#f5f7fc"/>
+<text x="845" y="941" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#7343c7">Read files with vended credentials</text>
+<text x="800" y="1050" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#4d6281" direction="rtl">Flink כותב לטופיק מעובד; Tableflow הוא שמפרסם את טבלת Iceberg</text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1430" viewBox="0 0 1600 1430">
+<rect width="1600" height="1430" fill="#f5f7fc"/>
+<defs>
+<marker id="a2366ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2366ad"/></marker>
+<marker id="a138475" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#138475"/></marker>
+<marker id="a7343c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7343c7"/></marker>
+<marker id="ab77517" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b77517"/></marker>
+<marker id="a4d6281" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6281"/></marker>
+</defs>
+<text x="800" y="54" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="34" font-weight="700" fill="#20334d" direction="rtl">מחברת 09 — זהות מאומתת והרשאות לפי מנהל</text>
+<text x="800" y="99" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="700" fill="#4d6281">התחברות מאומתת קובעת את ההקשר; תוכן השאלה אינו קובע הרשאות</text>
+<rect x="50" y="150" width="310" height="135" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="205.0" y="190" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Gradio auth</text>
+<text x="205.0" y="227" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">משתמש וסיסמת הדגמה</text>
+<rect x="465" y="150" width="430" height="135" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="680.0" y="190" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#7343c7">Python session issuer</text>
+<text x="680.0" y="227" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Verified request.username</text>
+<text x="680.0" y="259" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Server-side signed JWT</text>
+<rect x="1100" y="150" width="450" height="135" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="1325.0" y="190" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#2366ad">Bank MCP</text>
+<text x="1325.0" y="227" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">No user identity in tool args</text>
+<path d="M 360 217 L 465 217" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<path d="M 895 217 L 1100 217" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="465" y="385" width="430" height="135" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="680.0" y="425" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#7343c7">OpenAI Responses</text>
+<text x="680.0" y="462" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Only authorized tool results</text>
+<path d="M 650 285 L 650 385" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<path d="M 750 385 L 750 285" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="1100" y="385" width="450" height="180" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="1325.0" y="425" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#2366ad">Cube — RLS</text>
+<text x="1325.0" y="462" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Verified manager / branch scope</text>
+<text x="1325.0" y="494" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Customers · Deposits · Loans</text>
+<text x="1325.0" y="526" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Service · Customer360</text>
+<path d="M 1325 285 L 1325 385" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="1100" y="645" width="450" height="115" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="1325.0" y="685" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Apache Doris</text>
+<text x="1325.0" y="722" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">External Iceberg SQL</text>
+<path d="M 1325 565 L 1325 645" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="900" y="840" width="300" height="125" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="1050.0" y="880" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Polaris</text>
+<text x="1050.0" y="917" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Catalog metadata</text>
+<rect x="1250" y="840" width="300" height="125" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1400.0" y="880" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">MinIO</text>
+<text x="1400.0" y="917" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Direct Iceberg file reads</text>
+<path d="M 1190 760 L 1050 760 L 1050 840" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<path d="M 1430 760 L 1430 840" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="50" y="610" width="750" height="310" rx="17" fill="#ffffff" stroke="#b77517" stroke-width="3"/>
+<text x="425.0" y="650" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#b77517" direction="rtl">גבול ההדגמה</text>
+<text x="425" y="704" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d" direction="rtl">המנהל מקבל רק את השורות המותרות לו.</text>
+<text x="425" y="752" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d" direction="rtl">נציג השירות משויך למנהל, ואירוע משויך גם ללקוח.</text>
+<text x="425" y="800" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d" direction="rtl">המפתח והחתימה נשמרים בצד השרת.</text>
+<text x="425" y="848" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d" direction="rtl">בעל המחברת הוא מנהל המעבדה ויכול לראות את הכול.</text>
+<rect x="50" y="1030" width="725" height="290" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="412.5" y="1070" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">manager_101</text>
+<rect x="80" y="1105" width="190" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="175.0" y="1145" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#138475">R101</text>
+<text x="175.0" y="1182" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">נציג שירות</text>
+<rect x="330" y="1105" width="410" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="535.0" y="1145" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Service event</text>
+<text x="535.0" y="1182" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">representative_id=R101</text>
+<text x="535.0" y="1214" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">customer_id=C001</text>
+<path d="M 270 1163 L 330 1163" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<text x="410" y="1280" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d">Branch 101  ·  Customer C001  ·  3 events / 2 tickets</text>
+<rect x="825" y="1030" width="725" height="290" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1187.5" y="1070" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">manager_202</text>
+<rect x="855" y="1105" width="190" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="950.0" y="1145" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#138475">R202</text>
+<text x="950.0" y="1182" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">נציג שירות</text>
+<rect x="1105" y="1105" width="410" height="140" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1310.0" y="1145" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">Service event</text>
+<text x="1310.0" y="1182" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">representative_id=R202</text>
+<text x="1310.0" y="1214" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">customer_id=C002</text>
+<path d="M 1045 1163 L 1105 1163" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<text x="1185" y="1280" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d">Branch 202  ·  Customer C002  ·  3 events / 2 tickets</text>
+<text x="800" y="1382" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="22" font-weight="400" fill="#4d6281" direction="rtl">כל מנהל מוגבל לנציג וללקוח שבסניף שלו. ההגבלה נבדקת גם ללא מודל שפה.</text>
+</svg>

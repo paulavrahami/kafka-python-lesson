@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1500" viewBox="0 0 1600 1500">
+<rect width="1600" height="1500" fill="#f5f7fc"/>
+<defs>
+<marker id="a2366ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2366ad"/></marker>
+<marker id="a138475" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#138475"/></marker>
+<marker id="a7343c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7343c7"/></marker>
+<marker id="ab77517" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b77517"/></marker>
+<marker id="a4d6281" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6281"/></marker>
+</defs>
+<text x="800" y="54" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="34" font-weight="700" fill="#20334d" direction="rtl">מטלה 3 — ארכיטקטורת מערכת שירות ומדדי נציגים</text>
+<text x="800" y="99" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="700" fill="#4d6281">מסלול הכתיבה, מסלול הקריאה והזהות המאומתת מוצגים בנפרד</text>
+<rect x="50" y="165" width="425" height="145" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="262.5" y="205" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#138475">Service UI + producer</text>
+<text x="262.5" y="242" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">אירוע שירות חדש או שינוי בטיפול</text>
+<text x="262.5" y="274" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">customer_id + representative_id</text>
+<rect x="590" y="165" width="355" height="145" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="767.5" y="205" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Kafka</text>
+<text x="767.5" y="242" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Service event stream</text>
+<rect x="1080" y="165" width="470" height="145" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1315.0" y="205" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">Flink</text>
+<text x="1315.0" y="242" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Validate / normalize / process</text>
+<text x="1315.0" y="274" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Checkpoints → Iceberg commit</text>
+<path d="M 475 235 L 590 235" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<path d="M 945 235 L 1080 235" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="50" y="465" width="425" height="150" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="262.5" y="505" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#2366ad">PostgreSQL</text>
+<text x="262.5" y="542" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">אחסון פנימי של קטלוג Polaris</text>
+<rect x="590" y="465" width="355" height="150" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="767.5" y="505" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#2366ad">Polaris</text>
+<text x="767.5" y="542" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Iceberg REST catalog</text>
+<text x="767.5" y="574" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Permissions + table metadata</text>
+<rect x="1080" y="465" width="470" height="150" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1315.0" y="505" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#138475">MinIO / Iceberg</text>
+<text x="1315.0" y="542" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Metadata + manifests + Parquet</text>
+<text x="1315.0" y="574" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Snapshots + table data files</text>
+<path d="M 1225 310 L 1225 375 L 767 375 L 767 465" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<rect x="882.5" y="337" width="165" height="31" rx="6" fill="#f5f7fc"/>
+<text x="965" y="360" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">Commit metadata</text>
+<path d="M 1425 310 L 1425 465" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="1419.5" y="369" width="121" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1480" y="392" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#138475">Write files</text>
+<path d="M 590 540 L 475 540" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<rect x="50" y="800" width="425" height="145" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="262.5" y="840" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#7343c7">Apache Superset</text>
+<text x="262.5" y="877" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Dashboards + verified scope</text>
+<rect x="590" y="800" width="355" height="145" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="767.5" y="840" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Cube</text>
+<text x="767.5" y="877" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Semantic measures + Views</text>
+<text x="767.5" y="909" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Row-level security</text>
+<rect x="1080" y="800" width="470" height="145" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="1315.0" y="840" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Apache Doris</text>
+<text x="1315.0" y="877" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">SQL over external Iceberg</text>
+<text x="1315.0" y="909" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">FE planning / BE execution</text>
+<path d="M 475 872 L 590 872" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="493.5" y="829" width="77" height="31" rx="6" fill="#f5f7fc"/>
+<text x="532" y="852" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#7343c7">SQL API</text>
+<path d="M 945 872 L 1080 872" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="951.5" y="829" width="121" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1012" y="852" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#7343c7">SQL / MySQL</text>
+<path d="M 1145 800 L 1145 710 L 767 710 L 767 615" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<rect x="855.5" y="672" width="209" height="31" rx="6" fill="#f5f7fc"/>
+<text x="960" y="695" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">Load table metadata</text>
+<path d="M 1425 800 L 1425 615" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="1425.0" y="697" width="110" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1480" y="720" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#138475">Read files</text>
+<rect x="50" y="1100" width="425" height="145" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="262.5" y="1140" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#7343c7">Gradio auth + Python</text>
+<text x="262.5" y="1177" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Verified login / session issuer</text>
+<text x="262.5" y="1209" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">OpenAI orchestration + MCP client</text>
+<rect x="590" y="1100" width="355" height="145" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="767.5" y="1140" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#2366ad">MCP server</text>
+<text x="767.5" y="1177" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Catalog / query / explain</text>
+<text x="767.5" y="1209" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Server-issued identity</text>
+<path d="M 475 1170 L 590 1170" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<path d="M 767 1100 L 767 945" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="787.0" y="1002" width="110" height="31" rx="6" fill="#f5f7fc"/>
+<text x="842" y="1025" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">REST + JWT</text>
+<rect x="50" y="1340" width="425" height="120" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="262.5" y="1380" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#7343c7">OpenAI — external API</text>
+<text x="262.5" y="1417" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Questions / tools / results</text>
+<path d="M 190 1245 L 190 1340" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<path d="M 320 1340 L 320 1245" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="1080" y="1100" width="470" height="360" rx="17" fill="#ffffff" stroke="#b77517" stroke-width="3"/>
+<text x="1315.0" y="1140" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#b77517" direction="rtl">גבולות ואחריות</text>
+<text x="1315" y="1183" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d" direction="rtl">הזהות נקבעת לאחר אימות.</text>
+<text x="1315" y="1226" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d" direction="rtl">Cube אוכף את הרשאות הסניף.</text>
+<text x="1315" y="1269" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d" direction="rtl">כל אירוע מקושר ללקוח ולנציג.</text>
+<text x="1315" y="1312" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d" direction="rtl">Polaris אינו מעביר רשומות נתונים.</text>
+<text x="1315" y="1355" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d" direction="rtl">גישה ישירה לאחסון היא הרשאה נפרדת.</text>
+<text x="1315" y="1398" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d" direction="rtl">OpenAI הוא שירות חיצוני למערכת.</text>
+</svg>

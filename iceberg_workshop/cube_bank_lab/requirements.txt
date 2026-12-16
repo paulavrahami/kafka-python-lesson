@@ -1,0 +1,2 @@
+# Use the same notebook kernel as Cube notebook 06.
+-r ../cube_stack/requirements.txt

@@ -1,0 +1,50 @@
+# A distinct --project-name and external base network are supplied by BankLab.
+services:
+  cube:
+    image: cubejs/cube:v1.8.39@sha256:86879980192b42d915ee85981137a77fb4757cee816e2159ab08d5f28be7b0f8
+    environment:
+      NODE_ENV: production
+      CUBEJS_DEV_MODE: 'false'
+      CUBEJS_DB_TYPE: mysql
+      CUBEJS_DB_HOST: doris
+      CUBEJS_DB_PORT: '9030'
+      CUBEJS_DB_NAME: information_schema
+      CUBEJS_DB_USER: ${BANK_DB_USER:-bank_preview}
+      CUBEJS_DB_PASS: ${BANK_DB_PASSWORD:?BankLab must create its private run environment}
+      CUBEJS_DB_MAX_POOL: '2'
+      CUBEJS_DB_MYSQL_USE_NAMED_TIMEZONES: 'false'
+      CUBEJS_CONCURRENCY: '2'
+      CUBEJS_CACHE_AND_QUEUE_DRIVER: memory
+      CUBEJS_REFRESH_WORKER: 'false'
+      CUBEJS_TELEMETRY: 'false'
+      CUBEJS_PG_SQL_PORT: 'false'
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,sql
+      CUBEJS_SCHEMA_PATH: model
+      CUBEJS_API_SECRET: ${BANK_API_SECRET:?BankLab must create its per-run JWT secret}
+      BANK_RESTRICTED: ${BANK_RESTRICTED:-false}
+    labels:
+      workshop.bank.run_id: ${BANK_RUN_ID:-preview}
+      workshop.bank.namespace: ${BANK_NAMESPACE:-preview}
+    ports:
+      - '127.0.0.1:${BANK_CUBE_PORT:-14100}:4000'
+    volumes:
+      - ./conf/cube.js:/cube/conf/cube.js:ro
+      - ${BANK_MODEL_DIR:-./conf/model}:/cube/conf/model:ro
+    networks:
+      - bank_base
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:4000/readyz', r => { r.resume(); process.exit(r.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+networks:
+  bank_base:
+    external: true
+    name: ${BANK_BASE_NETWORK:-bank_preview_default}

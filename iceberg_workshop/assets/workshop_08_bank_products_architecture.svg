@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1270" viewBox="0 0 1600 1270">
+<rect width="1600" height="1270" fill="#f5f7fc"/>
+<defs>
+<marker id="a2366ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2366ad"/></marker>
+<marker id="a138475" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#138475"/></marker>
+<marker id="a7343c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7343c7"/></marker>
+<marker id="ab77517" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b77517"/></marker>
+<marker id="a4d6281" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6281"/></marker>
+</defs>
+<text x="800" y="54" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="34" font-weight="700" fill="#20334d" direction="rtl">מחברת 08 — חמישה מוצרי נתונים, שני לקוחות</text>
+<text x="800" y="99" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="700" fill="#4d6281">גישה פתוחה לשני הסניפים דרך השכבה הסמנטית; ללא סינון שורות לפי מנהל</text>
+<rect x="50" y="150" width="270" height="130" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="185.0" y="190" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Gradio</text>
+<text x="185.0" y="227" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">צ׳אט וקטלוג המוצרים</text>
+<rect x="420" y="150" width="370" height="130" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="605.0" y="190" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Python orchestrator</text>
+<text x="605.0" y="227" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Local .env + MCP client</text>
+<rect x="1040" y="150" width="490" height="130" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="1285.0" y="190" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#7343c7">OpenAI Responses</text>
+<text x="1285.0" y="227" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Question → tool requests → answer</text>
+<path d="M 320 215 L 420 215" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<path d="M 790 200 L 1040 200" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="816.0" y="159" width="198" height="31" rx="6" fill="#f5f7fc"/>
+<text x="915" y="182" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#7343c7">Question / results</text>
+<path d="M 1040 255 L 790 255" fill="none" stroke="#7343c7" stroke-width="3" marker-end="url(#a7343c7)"/>
+<rect x="420" y="370" width="370" height="145" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="605.0" y="410" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Bank MCP</text>
+<text x="605.0" y="447" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Catalog / query / explain</text>
+<text x="605.0" y="479" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Signed demo_all context</text>
+<path d="M 605 280 L 605 370" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="925" y="355" width="605" height="245" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="1227.5" y="395" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Cube — business data products</text>
+<text x="1227" y="440" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#20334d">Customers  |  Deposits  |  Loans</text>
+<text x="1227" y="482" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#20334d">Service  |  Customer360</text>
+<text x="1227" y="520" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#4d6281">Representatives  |  BranchManagers</text>
+<text x="1227" y="555" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#4d6281" direction="rtl">ממדים, מדדים וגרעיניות מפורשים</text>
+<path d="M 790 440 L 925 440" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="925" y="695" width="605" height="125" rx="17" fill="#ffffff" stroke="#7343c7" stroke-width="3"/>
+<text x="1227.5" y="735" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#7343c7">Apache Doris</text>
+<text x="1227.5" y="772" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">SQL over external Iceberg tables</text>
+<path d="M 1227 600 L 1227 695" fill="none" stroke="#2366ad" stroke-width="3" marker-end="url(#a2366ad)"/>
+<rect x="1248.5" y="634" width="143" height="31" rx="6" fill="#f5f7fc"/>
+<text x="1320" y="657" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#2366ad">Generated SQL</text>
+<rect x="50" y="625" width="740" height="335" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="420.0" y="665" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475" direction="rtl">נתוני הדגמה סינתטיים</text>
+<text x="245" y="713" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">101 · Tel Aviv</text>
+<text x="245" y="756" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d">C001 · Noa Cohen</text>
+<text x="245" y="798" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d">R101 → manager_101</text>
+<text x="245" y="842" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">3 events / 2 distinct tickets</text>
+<text x="245" y="886" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="17" font-weight="400" fill="#20334d">20,000 deposits / 35,000 loans</text>
+<text x="595" y="713" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#138475">202 · Haifa</text>
+<text x="595" y="756" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="23" font-weight="400" fill="#20334d">C002 · Uri Levi</text>
+<text x="595" y="798" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="21" font-weight="400" fill="#20334d">R202 → manager_202</text>
+<text x="595" y="842" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">3 events / 2 distinct tickets</text>
+<text x="595" y="886" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="17" font-weight="400" fill="#20334d">40,000 deposits / 60,000 loans</text>
+<rect x="880" y="945" width="300" height="145" rx="17" fill="#ffffff" stroke="#2366ad" stroke-width="3"/>
+<text x="1030.0" y="985" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#2366ad">Polaris</text>
+<text x="1030.0" y="1022" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Table metadata</text>
+<text x="1030.0" y="1054" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Namespace per run</text>
+<rect x="1230" y="945" width="300" height="145" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="1380.0" y="985" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="25" font-weight="700" fill="#138475">MinIO</text>
+<text x="1380.0" y="1022" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Metadata + Parquet</text>
+<text x="1380.0" y="1054" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d">Direct file access</text>
+<path d="M 1065 820 L 1065 945" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<path d="M 1380 820 L 1380 945" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<rect x="50" y="1050" width="650" height="120" rx="17" fill="#ffffff" stroke="#138475" stroke-width="3"/>
+<text x="375.0" y="1090" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="24" font-weight="700" fill="#138475">Flink bounded batch INSERT</text>
+<text x="375.0" y="1127" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#20334d" direction="rtl">זריעה חד־פעמית של טבלאות ריצה חדשה</text>
+<path d="M 700 1110 L 790 1110 L 790 1000 L 880 1000" fill="none" stroke="#2366ad" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#a2366ad)"/>
+<path d="M 700 1140 L 1380 1140 L 1380 1090" fill="none" stroke="#138475" stroke-width="3" marker-end="url(#a138475)"/>
+<text x="800" y="1233" text-anchor="middle" font-family="Noto Sans Hebrew,DejaVu Sans,sans-serif" font-size="22" font-weight="400" fill="#4d6281" direction="rtl">אירוע שירות תמיד מכיל customer_id וגם representative_id; אין זרם Kafka בתרגיל</text>
+</svg>

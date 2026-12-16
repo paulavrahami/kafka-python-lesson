@@ -1,0 +1,82 @@
+name: Bank data products and branch permissions
+
+on:
+  push:
+    paths:
+      - 'iceberg_workshop/cube_bank_lab/**'
+      - 'iceberg_workshop/cube_stack/**'
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/08_cube_bank_data_products_HE.ipynb'
+      - 'iceberg_workshop/09_cube_branch_permissions_HE.ipynb'
+      - 'iceberg_workshop/tests/test_cube_bank*.py'
+      - 'iceberg_workshop/tests/check_bank_cube_compiler.cjs'
+      - '.github/workflows/cube-bank-products.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cube-bank-products-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  helpers:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned notebook dependencies
+        run: python -m pip install -r cube_bank_lab/requirements.txt
+      - name: Check data, isolated startup, authentication, real MCP and Gradio login
+        run: python -m unittest discover -s tests -p 'test_cube_bank*.py' -v
+      - name: Execute both notebooks offline without Docker or OpenAI
+        env:
+          CUBE_BANK_LIVE: '0'
+        run: |
+          python -c "import nbformat; from nbclient import NotebookClient; files=['08_cube_bank_data_products_HE.ipynb','09_cube_branch_permissions_HE.ipynb']; [(nbformat.validate(n), NotebookClient(n, timeout=120, kernel_name='python3').execute(), print(f+' offline: passed')) for f in files for n in [nbformat.read(f, as_version=4)]]"
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: '22'
+      - name: Compile actual Cube policies and generated SQL for both managers
+        if: runner.os == 'Linux'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bank-cube-compiler" @cubejs-backend/server-core@1.8.39 @cubejs-backend/schema-compiler@1.8.39 --no-audit --no-fund
+          python -c "from pathlib import Path; from cube_bank_lab.models import render_model; p=Path('outputs/compiler/bank.js'); p.parent.mkdir(parents=True,exist_ok=True); p.write_text(render_model('lab_ci'),encoding='utf-8')"
+          NODE_PATH="$RUNNER_TEMP/bank-cube-compiler/node_modules" node tests/check_bank_cube_compiler.cjs outputs/compiler/bank.js
+
+  docker-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned notebook dependencies
+        run: python -m pip install -r cube_bank_lab/requirements.txt
+      - name: Prepare the disposable runner for Doris
+        run: sudo sysctl -w vm.max_map_count=2000000
+      - name: Build base lab images
+        run: docker compose -f polaris_stack/compose.yaml build
+      - name: Verify both isolated live modes and real MCP without OpenAI
+        run: python -m cube_bank_lab.smoke_test --live --no-build --output-dir outputs/bank_ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bank-products-integration-evidence
+          path: iceberg_workshop/outputs/bank_ci/
+          retention-days: 7
