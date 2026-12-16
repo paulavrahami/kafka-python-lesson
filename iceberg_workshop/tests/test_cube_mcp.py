@@ -7,10 +7,12 @@ import hashlib
 import hmac
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
 import tempfile
+import textwrap
 import unittest
 from collections import deque
 from contextlib import asynccontextmanager
@@ -301,6 +303,59 @@ class CubeMCPTests(unittest.IsolatedAsyncioTestCase):
 
 
 class CubeMCPBoundaryTests(unittest.TestCase):
+    def test_smoke_notebook_stderr_captured_when_sdk_is_first_imported(self):
+        # The SDK's default errlog captures sys.stderr at import time. A fresh
+        # interpreter reproduces a notebook importing MCP before any CLI test
+        # has cached a normal stderr; the MCP subprocess and HTTP are real.
+        notebook_cell = textwrap.dedent("""
+            import asyncio
+            import inspect
+            import io
+            import json
+            import sys
+
+            original_stderr = sys.stderr
+            notebook_stderr = io.StringIO()
+            sys.stderr = notebook_stderr
+            try:
+                from mcp.client.stdio import stdio_client
+                assert inspect.signature(stdio_client).parameters['errlog'].default is notebook_stderr
+                from cube_stack.mcp_smoke_test import verify_mcp_sync
+
+                async def run_cell():
+                    # Windows Jupyter uses a Selector loop; the synchronous
+                    # notebook bridge must create its Proactor worker itself.
+                    if sys.platform == 'win32':
+                        assert isinstance(asyncio.get_running_loop(), asyncio.SelectorEventLoop)
+                    return verify_mcp_sync(sys.argv[1], json.loads(sys.argv[2]))
+
+                loop_factory = (asyncio.SelectorEventLoop if sys.platform == 'win32'
+                                else asyncio.new_event_loop)
+                with asyncio.Runner(loop_factory=loop_factory) as runner:
+                    report = runner.run(run_cell())
+                print(json.dumps(report))
+            finally:
+                sys.stderr = original_stderr
+                notebook_stderr.close()
+        """)
+        env = {name: value for name, value in os.environ.items() if name != "OPENAI_API_KEY"}
+        env["PYTHONIOENCODING"] = "utf-8"
+        with CubeHTTPFixture() as cube:
+            result = subprocess.run(
+                [sys.executable, "-c", notebook_cell, cube.url, json.dumps(cube.expected())],
+                cwd=str(WORKSHOP), env=env, capture_output=True,
+                text=True, encoding="utf-8", timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["status"], "MCP_LIVE_VERIFIED")
+            self.assertEqual(report["mcp_transport"], "stdio")
+            self.assertEqual(report["openai_api"], "NOT_RUN")
+            self.assertEqual(report["checks"]["totals"]["rows"], [{"event_count": 5, "ticket_count": 4}])
+            self.assertEqual(report["generated_sql"]["parameters"], ["high"])
+            self.assertTrue(all(call["authorized"] for call in cube.calls))
+            self.assertEqual(len([call for call in cube.calls if call["method"] == "POST"]), 3)
+
     def test_endpoint_configuration_is_local_and_constructor_does_no_io(self):
         with patch("cube_stack.mcp_tools.build_opener", side_effect=AssertionError("HTTP client constructed")):
             CubeReadTools("http://127.0.0.1:14000")

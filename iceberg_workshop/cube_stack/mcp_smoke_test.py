@@ -9,6 +9,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryFile
 
 WORKSHOP = Path(__file__).resolve().parents[1]
 if str(WORKSHOP) not in sys.path:
@@ -61,37 +62,40 @@ async def verify_mcp(cube_url, expected_metrics):
                                   args=["-m", "cube_stack.mcp_server"],
                                   cwd=str(WORKSHOP), env=env)
     checks = {}
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=180)) as session:
-            initialized = await session.initialize()
-            tools = (await session.list_tools()).tools
-            names = {tool.name for tool in tools}
-            required = {"get_semantic_model", "query_metrics", "explain_query"}
-            if names != required:
-                raise AssertionError(f"Unexpected MCP tool surface: {sorted(names)}")
-            if any(not tool.annotations or not tool.annotations.readOnlyHint for tool in tools):
-                raise AssertionError("Every exposed MCP tool must be annotated read-only")
-            metadata = tool_data(await session.call_tool("get_semantic_model", {}))
-            serialized = json.dumps(metadata, ensure_ascii=False)
-            for title in BUSINESS_TITLES.values():
-                if title not in serialized:
-                    raise AssertionError(f"MCP metadata omitted the business title: {title}")
-            queries = semantic_queries()
-            for name, query in queries.items():
-                observed = tool_data(await session.call_tool("query_metrics", {"query": query}))
-                rows = normalize_metrics(observed["data"], cube=True, by_priority=name == "by_priority")
-                if rows != expected_metrics[name]:
-                    raise AssertionError(f"MCP semantic mismatch for {name}: {rows!r} != {expected_metrics[name]!r}")
-                if observed.get("cache_policy") != "no-cache":
-                    raise AssertionError("MCP queries must request fresh Cube data")
-                checks[name] = {"query": observed["query"], "rows": rows,
-                                "cache_policy": observed["cache_policy"]}
-            sql = tool_data(await session.call_tool("explain_query", {"query": queries["high_priority"]}))
-            if not isinstance(sql.get("sql"), str) or not isinstance(sql.get("parameters"), list):
-                raise AssertionError("MCP SQL explanation must retain parameterized SQL")
-            rejected = await session.call_tool("query_metrics", {"query": {"sql": "DROP TABLE ticket_events"}})
-            if not rejected.isError:
-                raise AssertionError("MCP accepted an arbitrary SQL request")
+    # Jupyter's stderr may not have fileno(); the child needs a real OS file.
+    # Keep diagnostics separate from JSON-RPC stdout and close them after shutdown.
+    with TemporaryFile(mode="w+", encoding="utf-8") as errlog:
+        async with stdio_client(params, errlog=errlog) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=180)) as session:
+                initialized = await session.initialize()
+                tools = (await session.list_tools()).tools
+                names = {tool.name for tool in tools}
+                required = {"get_semantic_model", "query_metrics", "explain_query"}
+                if names != required:
+                    raise AssertionError(f"Unexpected MCP tool surface: {sorted(names)}")
+                if any(not tool.annotations or not tool.annotations.readOnlyHint for tool in tools):
+                    raise AssertionError("Every exposed MCP tool must be annotated read-only")
+                metadata = tool_data(await session.call_tool("get_semantic_model", {}))
+                serialized = json.dumps(metadata, ensure_ascii=False)
+                for title in BUSINESS_TITLES.values():
+                    if title not in serialized:
+                        raise AssertionError(f"MCP metadata omitted the business title: {title}")
+                queries = semantic_queries()
+                for name, query in queries.items():
+                    observed = tool_data(await session.call_tool("query_metrics", {"query": query}))
+                    rows = normalize_metrics(observed["data"], cube=True, by_priority=name == "by_priority")
+                    if rows != expected_metrics[name]:
+                        raise AssertionError(f"MCP semantic mismatch for {name}: {rows!r} != {expected_metrics[name]!r}")
+                    if observed.get("cache_policy") != "no-cache":
+                        raise AssertionError("MCP queries must request fresh Cube data")
+                    checks[name] = {"query": observed["query"], "rows": rows,
+                                    "cache_policy": observed["cache_policy"]}
+                sql = tool_data(await session.call_tool("explain_query", {"query": queries["high_priority"]}))
+                if not isinstance(sql.get("sql"), str) or not isinstance(sql.get("parameters"), list):
+                    raise AssertionError("MCP SQL explanation must retain parameterized SQL")
+                rejected = await session.call_tool("query_metrics", {"query": {"sql": "DROP TABLE ticket_events"}})
+                if not rejected.isError:
+                    raise AssertionError("MCP accepted an arbitrary SQL request")
     return {"status": "MCP_LIVE_VERIFIED", "mcp_transport": "stdio",
             "server": initialized.serverInfo.name, "tool_names": sorted(names),
             "checks": checks, "generated_sql": sql,
