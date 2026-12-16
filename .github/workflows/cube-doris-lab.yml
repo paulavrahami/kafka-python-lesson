@@ -32,8 +32,8 @@ jobs:
           python-version: '3.13'
       - name: Install notebook and MCP dependencies
         run: python -m pip install -r cube_stack/requirements.txt
-      - name: Verify Windows MCP subprocesses and notebook UI without an OpenAI API call
-        run: python -m unittest discover -s tests -p test_cube_mcp.py -v
+      - name: Verify Windows MCP, catalog, settings and Gradio without an OpenAI API call
+        run: python -m unittest discover -s tests -p 'test_cube*.py' -v
   docker-lab:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

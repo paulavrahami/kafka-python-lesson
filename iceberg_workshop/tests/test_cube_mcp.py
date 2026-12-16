@@ -396,54 +396,5 @@ class CubeRestartTests(unittest.TestCase):
             self.assertEqual(os.environ["CUBE_LAB_API_PORT"], "14000")
 
 
-class CubeWidgetTests(unittest.IsolatedAsyncioTestCase):
-    async def test_widget_has_no_key_state_or_creation_io_and_serializes_async_clicks(self):
-        import ipywidgets as widgets
-        from cube_stack import chat_ui
-        secret = "fixture-widget-key-do-not-serialize"
-        started, finish = threading.Event(), threading.Event()
-
-        def provider(*args, **kwargs):
-            started.set()
-            if not finish.wait(timeout=3):
-                raise RuntimeError("Fixture provider was not released")
-            return {"status": "LIVE_MCP_ANSWER", "model": "fixture-model",
-                    "answer_he": '<script>alert("fixture")</script> ' + secret,
-                    "query_evidence_available": True,
-                    "tool_trace": [{"result": {"data": ["<b>fixture</b>", secret]}}]}
-
-        with patch.object(chat_ui, "ask_cube_sync", side_effect=provider) as client:
-            panel = chat_ui.create_chat_interface(cube_url="http://127.0.0.1:14000", api_key=secret,
-                                                  model="fixture-model")
-            no_key_panel = chat_ui.create_chat_interface(cube_url="http://127.0.0.1:14000", api_key="")
-            client.assert_not_called()
-            self.assertTrue(no_key_panel.children[3].children[0].disabled)
-            serialized = json.dumps(widgets.Widget.get_manager_state(), ensure_ascii=False)
-            self.assertNotIn(secret, serialized)
-            button = panel.children[3].children[0]
-            try:
-                button.click()
-                button.click()
-                self.assertTrue(button.disabled)
-                self.assertTrue(panel.children[2].disabled)
-                self.assertTrue(await asyncio.to_thread(started.wait, 3))
-                finish.set()
-                async with asyncio.timeout(3):
-                    while button.disabled:
-                        await asyncio.sleep(0.01)
-                self.assertEqual(client.call_count, 1)
-                self.assertIn("&lt;script&gt;", panel.children[5].value)
-                self.assertNotIn("<script>", panel.children[5].value)
-                self.assertIn("[REDACTED]", panel.children[5].value)
-                self.assertIn("&lt;b&gt;", panel.children[6].children[0].value)
-                serialized = json.dumps(widgets.Widget.get_manager_state(), ensure_ascii=False)
-                self.assertNotIn(secret, serialized)
-                self.assertFalse(panel.children[2].disabled)
-            finally:
-                finish.set()
-                panel.close()
-                no_key_panel.close()
-
-
 if __name__ == "__main__":
     unittest.main()

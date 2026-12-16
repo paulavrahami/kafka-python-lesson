@@ -11,8 +11,10 @@ import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryFile
 from urllib.parse import urlsplit
 
 DEFAULT_MODEL = "gpt-5.4-mini"
@@ -20,6 +22,7 @@ RESPONSES_URL = "https://api.openai.com/v1/responses"
 WORKSHOP = Path(__file__).resolve().parents[1]
 ALLOWED_TOOLS = {"get_semantic_model", "query_metrics", "explain_query"}
 TOTAL_TIMEOUT = 480
+CATALOG_TIMEOUT = 90
 TOOL_TIMEOUT = 155
 MAX_TOOL_CALLS = 12
 
@@ -111,16 +114,14 @@ async def _openai_response(payload: dict, *, api_key: str) -> dict:
     return result
 
 
-def _configuration(question, cube_url, api_key, model, max_turns):
-    if not isinstance(question, str) or not question.strip() or len(question) > 4000:
-        raise ValueError("Provide a nonempty question of at most 4000 characters.")
-    key = (api_key if api_key is not None else os.getenv("OPENAI_API_KEY", "")).strip()
-    if not key:
-        raise NaturalLanguageError("Enter an OpenAI API key locally or set OPENAI_API_KEY in this kernel.")
-    selected_model = (model or os.getenv("OPENAI_MODEL") or DEFAULT_MODEL).strip()
-    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,150}", selected_model):
-        raise ValueError("OPENAI_MODEL must be a model identifier.")
-    parsed = urlsplit(cube_url)
+def _cube_origin(cube_url):
+    """Validate the same loopback-only origin for chat and catalog requests."""
+    if not isinstance(cube_url, str):
+        raise ValueError("cube_url must be the local Cube HTTP origin printed by this notebook.")
+    try:
+        parsed = urlsplit(cube_url)
+    except ValueError:
+        raise ValueError("cube_url must be a valid local Cube HTTP origin.") from None
     if (parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}
             or parsed.username or parsed.password or parsed.query or parsed.fragment
             or parsed.path not in {"", "/"}):
@@ -131,9 +132,23 @@ def _configuration(question, cube_url, api_key, model, max_turns):
         raise ValueError("cube_url has an invalid TCP port.") from None
     if not port:
         raise ValueError("cube_url must include the Cube host port.")
+    return cube_url.rstrip("/")
+
+
+def _configuration(question, cube_url, api_key, model, max_turns):
+    if not isinstance(question, str) or not question.strip() or len(question) > 4000:
+        raise ValueError("Provide a nonempty question of at most 4000 characters.")
+    key = (api_key if api_key is not None else os.getenv("OPENAI_API_KEY", "")).strip()
+    if not key:
+        raise NaturalLanguageError("Set OPENAI_API_KEY in the local .env file and reload the settings cell.")
+    selected_model = (model or os.getenv("OPENAI_MODEL") or DEFAULT_MODEL).strip()
+    if (not re.fullmatch(r"[A-Za-z0-9_.:-]{1,150}", selected_model)
+            or selected_model.casefold().startswith("sk-") or selected_model == key):
+        raise ValueError("OPENAI_MODEL must contain a model name, not a key or URL.")
+    cube_url = _cube_origin(cube_url)
     if type(max_turns) is not int or not 1 <= max_turns <= 8:
         raise ValueError("max_turns must be between 1 and 8.")
-    return question.strip(), cube_url.rstrip("/"), key, selected_model
+    return question.strip(), cube_url, key, selected_model
 
 
 def _tool_result(result, api_key):
@@ -190,78 +205,119 @@ def _final_answer(response, trace, model, usage, requests, api_key):
                     "mcp_transport": "stdio", "query_evidence_available": has_data}, api_key)
 
 
-async def _ask_impl(question, cube_url, api_key, model, max_turns):
+@asynccontextmanager
+async def _mcp_session(cube_url):
+    """Own a real stdio subprocess and a real stderr descriptor on every OS.
+
+    Jupyter's stderr may not implement fileno(). A private temporary file avoids
+    that failure without mixing child diagnostics with the JSON-RPC stdout.
+    Raw child stderr is never copied to notebook output or a model prompt.
+    """
     try:
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
     except ImportError:
         raise NaturalLanguageError("Install the MCP notebook requirements in the selected Python kernel.") from None
-    child_env = {name: value for name, value in os.environ.items() if name != "OPENAI_API_KEY"}
-    child_env.update(CUBE_MCP_URL=cube_url, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    child_env = {name: value for name, value in os.environ.items() if name.upper() != "OPENAI_API_KEY"}
+    child_env.update(CUBE_MCP_URL=cube_url, PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
+                     PYTHON_DOTENV_DISABLED="1")
     server = StdioServerParameters(command=sys.executable, args=["-m", "cube_stack.mcp_server"],
                                   cwd=str(WORKSHOP), env=child_env, encoding="utf-8")
+    with TemporaryFile(mode="w+", encoding="utf-8") as errlog:
+        async with stdio_client(server, errlog=errlog) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=TOOL_TIMEOUT)) as session:
+                await session.initialize()
+                yield session
+
+
+async def _read_catalog(session, trace, api_key=""):
+    metadata, error = await _call_tool(session, "get_semantic_model", {}, trace, api_key)
+    if error:
+        detail = metadata.get("error", "The semantic model tool returned an error.")
+        raise NaturalLanguageError(
+            "Cannot read the live semantic model through MCP. Check that Cube is ready. "
+            + str(detail)[:1500]
+        )
+    if (not isinstance(metadata.get("cube"), dict)
+            or not isinstance(metadata.get("measures"), list) or not metadata["measures"]
+            or not isinstance(metadata.get("dimensions"), list)
+            or not isinstance(metadata.get("grain_note"), str)):
+        raise NaturalLanguageError(
+            "The MCP catalog omitted required semantic metadata. Check the Cube model and update cube_stack."
+        )
+    return metadata
+
+
+async def _catalog_impl(cube_url):
+    trace = []
+    async with _mcp_session(cube_url) as session:
+        discovery = await session.list_tools()
+        if not any(tool.name == "get_semantic_model" for tool in discovery.tools):
+            raise NaturalLanguageError("The MCP server did not expose get_semantic_model. Update cube_stack and restart the kernel.")
+        metadata = await _read_catalog(session, trace)
+    return {"status": "LIVE_MCP_CATALOG", "model": metadata,
+            "tool_trace": trace, "mcp_transport": "stdio"}
+
+
+async def _ask_impl(question, cube_url, api_key, model, max_turns):
     trace, usage = [], {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
-    async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=TOOL_TIMEOUT)) as session:
-            await session.initialize()
-            discovery = await session.list_tools()
-            discovered = {tool.name: tool for tool in discovery.tools if tool.name in ALLOWED_TOOLS}
-            if not {"get_semantic_model", "query_metrics"}.issubset(discovered):
-                raise NaturalLanguageError("The MCP server did not expose the required Cube semantic tools.")
-            metadata, error = await _call_tool(session, "get_semantic_model", {}, trace, api_key)
-            if error or not isinstance(metadata.get("measures"), list) or not metadata["measures"]:
-                raise NaturalLanguageError("Cannot read the live semantic model through MCP. Check that Cube is ready.")
-            tools = [{"type": "function", "name": tool.name, "description": tool.description or tool.name,
-                      "parameters": tool.inputSchema, "strict": False} for tool in discovered.values()]
-            conversation = [
-                {"role": "developer", "content": SYSTEM_INSTRUCTIONS},
-                {"role": "user", "content": json.dumps({"question_he": question,
-                    "semantic_metadata_from_mcp": metadata}, ensure_ascii=False)},
-            ]
-            call_count = 0
-            for turn in range(1, max_turns + 1):
-                response = await _openai_response({
-                    "model": model, "store": False, "include": ["reasoning.encrypted_content"],
-                    "input": conversation, "tools": tools, "parallel_tool_calls": False,
-                    "max_output_tokens": 4000, "text": {"format": ANSWER_FORMAT},
-                }, api_key=api_key)
-                reported = response.get("usage") or {}
-                for name in usage:
-                    count = reported.get(name, 0)
-                    if type(count) is int and count >= 0:
-                        usage[name] += count
-                output = response["output"]
-                if any(not isinstance(item, dict) for item in output):
-                    raise NaturalLanguageError("OpenAI returned a malformed output item.")
-                # Preserve reasoning/encrypted state, messages and calls in order.
-                conversation.extend(output)
-                calls = [item for item in output if item.get("type") == "function_call"]
-                if not calls:
-                    return _final_answer(response, trace, model, usage, turn, api_key)
-                for call in calls:
-                    name, call_id = call.get("name"), call.get("call_id")
-                    if not isinstance(call_id, str) or not call_id:
-                        raise NaturalLanguageError("OpenAI omitted the tool call identifier.")
-                    call_count += 1
-                    try:
-                        if call_count > MAX_TOOL_CALLS:
-                            raise ValueError("Tool call budget reached; finish with available evidence or explain what is missing.")
-                        if name not in discovered:
-                            raise ValueError("Unknown tool; use only the discovered Cube MCP tools.")
-                        raw = call.get("arguments", "")
-                        if not isinstance(raw, str) or len(raw) > 16000:
-                            raise ValueError("Tool arguments must be a bounded JSON object.")
-                        arguments = json.loads(raw)
-                        if not isinstance(arguments, dict):
-                            raise ValueError("Tool arguments must be a JSON object.")
-                    except (ValueError, TypeError) as exc:
-                        data, error = {"error": str(exc)}, True
-                        trace.append({"name": str(name), "arguments": {}, "result": data, "is_error": True})
-                    else:
-                        data, error = await _call_tool(session, name, arguments, trace, api_key)
-                    conversation.append({"type": "function_call_output", "call_id": call_id,
-                                         "output": json.dumps({"is_error": error, "result": data}, ensure_ascii=False)})
-            raise NaturalLanguageError(f"No final answer after {max_turns} model turns. Try a more focused question.")
+    async with _mcp_session(cube_url) as session:
+        discovery = await session.list_tools()
+        discovered = {tool.name: tool for tool in discovery.tools if tool.name in ALLOWED_TOOLS}
+        if not {"get_semantic_model", "query_metrics"}.issubset(discovered):
+            raise NaturalLanguageError("The MCP server did not expose the required Cube semantic tools.")
+        metadata = await _read_catalog(session, trace, api_key)
+        tools = [{"type": "function", "name": tool.name, "description": tool.description or tool.name,
+                  "parameters": tool.inputSchema, "strict": False} for tool in discovered.values()]
+        conversation = [
+            {"role": "developer", "content": SYSTEM_INSTRUCTIONS},
+            {"role": "user", "content": json.dumps({"question_he": question,
+                "semantic_metadata_from_mcp": metadata}, ensure_ascii=False)},
+        ]
+        call_count = 0
+        for turn in range(1, max_turns + 1):
+            response = await _openai_response({
+                "model": model, "store": False, "include": ["reasoning.encrypted_content"],
+                "input": conversation, "tools": tools, "parallel_tool_calls": False,
+                "max_output_tokens": 4000, "text": {"format": ANSWER_FORMAT},
+            }, api_key=api_key)
+            reported = response.get("usage") or {}
+            for name in usage:
+                count = reported.get(name, 0)
+                if type(count) is int and count >= 0:
+                    usage[name] += count
+            output = response["output"]
+            if any(not isinstance(item, dict) for item in output):
+                raise NaturalLanguageError("OpenAI returned a malformed output item.")
+            # Preserve reasoning/encrypted state, messages and calls in order.
+            conversation.extend(output)
+            calls = [item for item in output if item.get("type") == "function_call"]
+            if not calls:
+                return _final_answer(response, trace, model, usage, turn, api_key)
+            for call in calls:
+                name, call_id = call.get("name"), call.get("call_id")
+                if not isinstance(call_id, str) or not call_id:
+                    raise NaturalLanguageError("OpenAI omitted the tool call identifier.")
+                call_count += 1
+                try:
+                    if call_count > MAX_TOOL_CALLS:
+                        raise ValueError("Tool call budget reached; finish with available evidence or explain what is missing.")
+                    if name not in discovered:
+                        raise ValueError("Unknown tool; use only the discovered Cube MCP tools.")
+                    raw = call.get("arguments", "")
+                    if not isinstance(raw, str) or len(raw) > 16000:
+                        raise ValueError("Tool arguments must be a bounded JSON object.")
+                    arguments = json.loads(raw)
+                    if not isinstance(arguments, dict):
+                        raise ValueError("Tool arguments must be a JSON object.")
+                except (ValueError, TypeError) as exc:
+                    data, error = {"error": str(exc)}, True
+                    trace.append({"name": str(name), "arguments": {}, "result": data, "is_error": True})
+                else:
+                    data, error = await _call_tool(session, name, arguments, trace, api_key)
+                conversation.append({"type": "function_call_output", "call_id": call_id,
+                                     "output": json.dumps({"is_error": error, "result": data}, ensure_ascii=False)})
+        raise NaturalLanguageError(f"No final answer after {max_turns} model turns. Try a more focused question.")
 
 
 def _actionable_error(exc):
@@ -274,12 +330,37 @@ def _actionable_error(exc):
     return None
 
 
+async def get_cube_catalog(*, cube_url):
+    """Read live Cube metadata over MCP; no OpenAI key or OpenAI request needed.
+
+    Only the local Cube metadata endpoint is read. The returned model keeps the
+    exact get_semantic_model schema, alongside the real MCP tool-call evidence.
+    """
+    cube_url = _cube_origin(cube_url)
+    if sys.platform == "win32" and not isinstance(asyncio.get_running_loop(), asyncio.ProactorEventLoop):
+        return await asyncio.to_thread(_run_on_new_loop, get_cube_catalog, cube_url=cube_url)
+    try:
+        async with asyncio.timeout(CATALOG_TIMEOUT):
+            return await _catalog_impl(cube_url)
+    except TimeoutError:
+        raise NaturalLanguageError("The MCP catalog exceeded its time limit. Check Cube readiness and retry the catalog.") from None
+    except Exception as exc:
+        message = _actionable_error(exc) or (
+            "The MCP catalog connection could not complete. Check Cube readiness and install "
+            "cube_stack/requirements.txt in this kernel. For startup diagnostics, run "
+            "python -m cube_stack.mcp_server from iceberg_workshop in the same environment."
+        )
+        raise NaturalLanguageError(_redact(message, "")) from None
+
+
 async def ask_cube(question, *, cube_url, api_key=None, model=None, max_turns=6):
     """Answer one question, with live MCP evidence and no saved conversation/key."""
     question, cube_url, key, selected_model = _configuration(question, cube_url, api_key, model, max_turns)
     # Jupyter on Windows can use a Selector loop without subprocess support.
     if sys.platform == "win32" and not isinstance(asyncio.get_running_loop(), asyncio.ProactorEventLoop):
-        return await asyncio.to_thread(_run_new_loop, question, cube_url, key, selected_model, max_turns)
+        return await asyncio.to_thread(_run_on_new_loop, ask_cube, question=question,
+                                       cube_url=cube_url, api_key=key,
+                                       model=selected_model, max_turns=max_turns)
     try:
         async with asyncio.timeout(TOTAL_TIMEOUT):
             return await _ask_impl(question, cube_url, key, selected_model, max_turns)
@@ -290,20 +371,29 @@ async def ask_cube(question, *, cube_url, api_key=None, model=None, max_turns=6)
         raise NaturalLanguageError(_redact(message, key)) from None
 
 
-def _run_new_loop(question, cube_url, api_key, model, max_turns):
-    kwargs = {"cube_url": cube_url, "api_key": api_key, "model": model, "max_turns": max_turns}
+def _run_on_new_loop(operation, **kwargs):
+    """Create subprocess-capable loops without changing Jupyter's loop policy."""
     if sys.platform == "win32":
         with asyncio.Runner(loop_factory=asyncio.ProactorEventLoop) as runner:
-            return runner.run(ask_cube(question, **kwargs))
-    return asyncio.run(ask_cube(question, **kwargs))
+            return runner.run(operation(**kwargs))
+    return asyncio.run(operation(**kwargs))
+
+
+def _sync_entrypoint(operation, **kwargs):
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return _run_on_new_loop(operation, **kwargs)
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="cube-mcp") as executor:
+        return executor.submit(_run_on_new_loop, operation, **kwargs).result()
+
+
+def get_cube_catalog_sync(*, cube_url):
+    """Notebook/Gradio bridge for metadata; works inside an active asyncio loop."""
+    return _sync_entrypoint(get_cube_catalog, cube_url=cube_url)
 
 
 def ask_cube_sync(question, *, cube_url, api_key=None, model=None, max_turns=6):
     """Synchronous UI bridge; never run a child process on Jupyter's event loop."""
-    args = (question, cube_url, api_key, model, max_turns)
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return _run_new_loop(*args)
-    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="cube-mcp") as executor:
-        return executor.submit(_run_new_loop, *args).result()
+    return _sync_entrypoint(ask_cube, question=question, cube_url=cube_url,
+                            api_key=api_key, model=model, max_turns=max_turns)

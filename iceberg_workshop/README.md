@@ -10,7 +10,7 @@
 
 **חדש — מחברת 5:** [Polaris ושני מנועי שאילתות](05_polaris_multi_engine_HE.ipynb), עם Kafka, Flink ו־Doris מעל קטלוג משותף. [התחלה מהירה והוראות Windows](POLARIS_QUICKSTART_HE.md). הסביבה מבודדת מה־Docker של מחברת 2 ואינה דורשת חשבון ענן.
 
-**חדש — מחברת 6:** [Cube מעל Doris ו־Polaris](06_cube_doris_semantic_layer_HE.ipynb), עם מונחים ארגוניים בעברית, מדדים, SQL, בדיקת רעננות וממשק שאלות בעברית דרך MCP ו־OpenAI. [הוראות מפתח API וממשק השאלות](CUBE_MCP_QUICKSTART_HE.md). משתמשת בבסיס של מחברת 5 ובפרויקט Cube נפרד. [הוראות הרצה ו־kernel](CUBE_DORIS_QUICKSTART_HE.md). מחברות 5–7 תומכות ב־Python 3.12 ומעלה, ללא דרישה לגרסת patch מסוימת.
+**חדש — מחברת 6:** [Cube מעל Doris ו־Polaris](06_cube_doris_semantic_layer_HE.ipynb), עם מונחים ארגוניים בעברית, מדדים, SQL, בדיקת רעננות וצ׳אט Gradio בעברית דרך MCP ו־OpenAI, עם מפתח מקובץ `.env` ולשונית קטלוג מדדים. [הוראות מפתח API וממשק השאלות](CUBE_MCP_QUICKSTART_HE.md). משתמשת בבסיס של מחברת 5 ובפרויקט Cube נפרד. [הוראות הרצה ו־kernel](CUBE_DORIS_QUICKSTART_HE.md). מחברות 5–7 תומכות ב־Python 3.12 ומעלה, ללא דרישה לגרסת patch מסוימת.
 
 **חדש — מחברת 7:** [דשבורד Superset מעל Cube](07_superset_cube_dashboard_HE.ipynb). חיבור PostgreSQL SQL API, מדדים עם `MEASURE`, כותרות בעברית ובדיקת נתוני התרשימים מול Cube ו־Doris בשתי אצוות. [הוראות הפעלה וכניסה לדשבורד](SUPERSET_CUBE_QUICKSTART_HE.md).
 
@@ -39,7 +39,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [05 — Polaris וקטלוג משותף](05_polaris_multi_engine_HE.ipynb) | Kafka → Flink → Iceberg; קריאה ב־Flink וב־Doris, snapshots והרשאות קטלוג | Docker מבודד; [מדריך ההפעלה](POLARIS_QUICKSTART_HE.md) |
 | [05ב — Doris ו־Polaris: התחלה מחדש](05b_polaris_doris_fresh_start_HE.ipynb) | תרגיל מחברת 5 עם אתחול סביבת המעבדה, בחירת פורטים פנויים ומפת כתובות בפועל | Docker; [הוראות התחלה מחדש](POLARIS_RESTART_QUICKSTART_HE.md) |
 | [05ג — Doris MCP ו־OpenAI SDK](05c_doris_mcp_openai_HE.ipynb) | שרת MCP רשמי, גילוי סכמת טבלה, SQL וצ׳אט Gradio בעברית עם OpenAI SDK ו־`.env` | Docker ו־`.venv-doris-mcp`; [מדריך הפעלה](DORIS_MCP_QUICKSTART_HE.md) |
-| [06 — Cube ושפה עסקית משותפת](06_cube_doris_semantic_layer_HE.ipynb) | OpenAI → MCP → Cube → Doris; שאלות בעברית, מדדים, SQL ובדיקת רעננות | בסיס Polaris ופרויקט Cube נפרד; [מדריך ההפעלה](CUBE_DORIS_QUICKSTART_HE.md) |
+| [06 — Cube ושפה עסקית משותפת](06_cube_doris_semantic_layer_HE.ipynb) | Gradio ו־OpenAI → MCP → Cube → Doris; צ׳אט בעברית, קטלוג מדדים, SQL ובדיקת רעננות | בסיס Polaris ופרויקט Cube נפרד; [מדריך ההפעלה](CUBE_DORIS_QUICKSTART_HE.md) |
 | [07 — Superset מעל Cube](07_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
 
 ## מה אומת במחברות 1–4
@@ -60,7 +60,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 ## אימות מחברת 6
 
-מחברת 06 מתחילה כברירת מחדל בהרצה חיה, מאתחלת את שני פרויקטי המעבדה תוך שמירת volumes ובוחרת פורטים פנויים. `RUN_LIVE_CUBE=False` מציג תכנון וחישובים מקומיים בלבד. סעיף 14 מוסיף כלי MCP אמיתיים וממשק OpenAI עם מפתח מקומי; השירותים נשארים פעילים עד ניקוי ידני. [מדריך MCP ושאלות בעברית](CUBE_MCP_QUICKSTART_HE.md). במסלול החי המחברת בודקת את חיבור MySQL driver של Cube אל Doris בשלוש שאילתות: מדדים כוללים, פילוח לפי עדיפות וסינון לעדיפות גבוהה. כל תוצאה מושווית ל־Python ול־SQL ישיר; אחרי אצווה שנייה נדרש snapshot חדש ואותו מופע Cube, עם קריאה רעננה מפורשת. מונחי המודל בעברית נקראים מ־`/meta`. זוהי בדיקת התאימות של השאילתות המוגדרות במעבדה, ולא טענה למחבר Doris רשמי של Cube. [הוראות והיקף האימות](CUBE_DORIS_QUICKSTART_HE.md).
+מחברת 06 מתחילה כברירת מחדל בהרצה חיה, מאתחלת את שני פרויקטי המעבדה תוך שמירת volumes ובוחרת פורטים פנויים. `RUN_LIVE_CUBE=False` מציג תכנון וחישובים מקומיים בלבד. סעיף 14 מוסיף כלי MCP אמיתיים, צ׳אט Gradio עם מפתח מ־`.env` וקטלוג מדדים שאינו דורש LLM; השירותים נשארים פעילים עד ניקוי ידני. [מדריך MCP ושאלות בעברית](CUBE_MCP_QUICKSTART_HE.md). במסלול החי המחברת בודקת את חיבור MySQL driver של Cube אל Doris בשלוש שאילתות: מדדים כוללים, פילוח לפי עדיפות וסינון לעדיפות גבוהה. כל תוצאה מושווית ל־Python ול־SQL ישיר; אחרי אצווה שנייה נדרש snapshot חדש ואותו מופע Cube, עם קריאה רעננה מפורשת. מונחי המודל בעברית נקראים מ־`/meta`. זוהי בדיקת התאימות של השאילתות המוגדרות במעבדה, ולא טענה למחבר Doris רשמי של Cube. [הוראות והיקף האימות](CUBE_DORIS_QUICKSTART_HE.md).
 
 ## אימות החיבור של Superset
 

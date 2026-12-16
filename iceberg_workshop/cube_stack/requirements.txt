@@ -1,5 +1,6 @@
 # Install into the notebook kernel's Python environment.
 -r ../polaris_stack/requirements.txt
 mcp==1.29.0
-httpx>=0.28,<1
-ipywidgets>=8.1,<9
+httpx[socks]>=0.28,<1
+gradio==6.33.0
+python-dotenv==1.2.4
