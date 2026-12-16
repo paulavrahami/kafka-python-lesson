@@ -43,6 +43,14 @@ def fake_catalog(*, config):
         "tool_trace": [], "identity": config.public_context()}
 
 
+def incomplete_diagnostics(config):
+    return {"status": "INCOMPLETE_MCP_ANSWER", "identity": config.public_context(),
+            "usage": {"input_tokens": 23, "output_tokens": 9, "total_tokens": 32},
+            "llm_requests": 3, "model": "fixture-model", "mcp_transport": "stdio",
+            "tool_trace": [{"name": "get_semantic_model", "arguments": {"product": "Customers"},
+                            "result": {"error": "fixture schema error"}, "is_error": True}]}
+
+
 class BankUITests(unittest.TestCase):
     def make_ui(self, *, key="fixture-openai-ui-key", restricted=True):
         demo = chat_ui.create_chat_interface(issuer=issuer(restricted), api_key=key, model="fixture-model")
@@ -87,6 +95,95 @@ class BankUITests(unittest.TestCase):
                 refresh("", [], SimpleNamespace(username=username))
         ask.assert_not_called()
         catalog.assert_not_called()
+
+    def test_incomplete_answer_keeps_current_identity_trace_and_usage_without_credentials(self):
+        demo = self.make_ui()
+        captured = []
+
+        def fail(question, *, config, api_key, model):
+            captured.append(config)
+            diagnostics = incomplete_diagnostics(config)
+            diagnostics["tool_trace"][0]["result"]["error"] += " " + api_key + " " + config.token
+            diagnostics["api_key"] = api_key  # An unexpected top-level field is never exposed.
+            raise chat_ui.BankMcpError("No final answer after the model turns.", diagnostics=diagnostics)
+
+        previous = [{"role": "assistant", "content": "private manager_101 answer"}]
+        with patch.object(chat_ui, "ask_bank_sync", side_effect=fail):
+            result = callback(demo, "respond")("הצג לקוחות", previous, "fixture-model", "manager_101",
+                                               SimpleNamespace(username="manager_202"))
+        trace, usage = json.loads(result[5]), json.loads(result[6])
+        self.assertEqual(result[3:5], ("", ""))
+        self.assertEqual(result[-1], "manager_202")
+        self.assertEqual(trace["status"], "INCOMPLETE_MCP_ANSWER")
+        self.assertEqual(trace["identity"], captured[0].public_context())
+        self.assertEqual(trace["tool_trace"][0]["name"], "get_semantic_model")
+        self.assertIn("[REDACTED]", trace["tool_trace"][0]["result"]["error"])
+        self.assertEqual(usage, {"usage": {"input_tokens": 23, "output_tokens": 9, "total_tokens": 32},
+                                 "llm_requests": 3})
+        self.assertNotIn("api_key", trace)
+        rendered = json.dumps(result, ensure_ascii=False)
+        for secret in (SECRET, *PASSWORDS.values(), "fixture-openai-ui-key", captured[0].token):
+            self.assertNotIn(secret, rendered)
+        self.assertNotIn("private manager_101 answer", rendered)
+        self.assertIn("קטלוג מגשי הנתונים", result[1][-1]["content"])
+        self.assertIn("לא הושלמה", result[2])
+        self.assertNotIn("הבקשה הסתיימה", result[2])
+
+    def test_incomplete_answer_rejects_diagnostics_for_another_identity_or_scope(self):
+        demo = self.make_ui()
+        previous = [{"role": "assistant", "content": "private manager_101 answer"}]
+        for changed_identity in ({"principal": "manager_101", "branch_id": "101"},
+                                 {"branch_id": "101"}, {"expires_at": 0}):
+            def fail(question, *, config, api_key, model):
+                diagnostics = incomplete_diagnostics(config)
+                diagnostics["identity"].update(changed_identity)
+                diagnostics["tool_trace"][0]["result"] = {"private": "old-session-diagnostics"}
+                raise chat_ui.BankMcpError("old-session-error-message", diagnostics=diagnostics)
+
+            with self.subTest(identity=changed_identity), patch.object(chat_ui, "ask_bank_sync", side_effect=fail):
+                result = callback(demo, "respond")("הצג לקוחות", previous, "fixture-model", "manager_101",
+                                                   SimpleNamespace(username="manager_202"))
+            self.assertEqual(result[3:], ("", "", "", "", ""))
+            rendered = json.dumps(result, ensure_ascii=False)
+            for private in ("private manager_101 answer", "old-session-diagnostics", "old-session-error-message"):
+                self.assertNotIn(private, rendered)
+
+    def test_incomplete_diagnostics_require_a_successfully_authenticated_request(self):
+        demo = self.make_ui()
+        error = chat_ui.BankMcpError("private diagnostic message", diagnostics=incomplete_diagnostics(
+            issuer().session_for("manager_101")))
+        with patch.object(chat_ui, "_request_session", side_effect=error), patch.object(chat_ui, "ask_bank_sync") as ask:
+            result = callback(demo, "respond")("הצג לקוחות", [], "fixture-model", "manager_101",
+                                               SimpleNamespace(username=None))
+        ask.assert_not_called()
+        self.assertEqual(result[3:], ("", "", "", "", ""))
+        self.assertNotIn("private diagnostic message", json.dumps(result))
+
+    def test_unknown_exception_cannot_supply_diagnostics_or_expose_raw_credentials(self):
+        demo = self.make_ui()
+        captured = []
+        for error_type in (RuntimeError, PermissionError):
+            def fail(question, *, config, api_key, model):
+                captured.append(config)
+                error = error_type("raw-error-marker " + " ".join((SECRET, *PASSWORDS.values(), api_key, config.token)))
+                error.diagnostics = incomplete_diagnostics(config)
+                raise error
+
+            with self.subTest(error_type=error_type), patch.object(chat_ui, "ask_bank_sync", side_effect=fail):
+                result = callback(demo, "respond")("הצג לקוחות", [], "fixture-model", "manager_101",
+                                                   SimpleNamespace(username="manager_101"))
+            self.assertEqual(result[3:], ("", "", "", "", ""))
+            rendered = json.dumps(result, ensure_ascii=False)
+            for secret in ("raw-error-marker", SECRET, *PASSWORDS.values(), "fixture-openai-ui-key", captured[-1].token):
+                self.assertNotIn(secret, rendered)
+
+    def test_known_failure_without_diagnostics_still_clears_debug_outputs(self):
+        demo = self.make_ui()
+        with patch.object(chat_ui, "ask_bank_sync", side_effect=chat_ui.BankMcpError("Check Cube readiness.")):
+            result = callback(demo, "respond")("הצג לקוחות", [], "fixture-model", "manager_101",
+                                               SimpleNamespace(username="manager_101"))
+        self.assertIn("Check Cube readiness.", result[1][-1]["content"])
+        self.assertEqual(result[3:], ("", "", "", "", ""))
 
     def test_catalog_available_without_openai_key_and_old_identity_history_is_cleared(self):
         demo = self.make_ui(key="")

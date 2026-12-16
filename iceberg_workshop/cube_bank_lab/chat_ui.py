@@ -10,9 +10,9 @@ import json
 from pathlib import Path
 
 from cube_stack.chat_ui import CHAT_CSS, _allow_loopback_without_proxy, _gradio
-from cube_stack.natural_language import DEFAULT_MODEL, _redact
+from cube_stack.natural_language import DEFAULT_MODEL, NaturalLanguageError, _redact
 from .auth import DemoAuthIssuer
-from .natural_language import ask_bank_sync, get_bank_catalog_sync
+from .natural_language import BankMcpError, ask_bank_sync, get_bank_catalog_sync
 
 SAMPLES = [
     "אילו מגשי נתונים ומדדים זמינים לי?",
@@ -76,6 +76,7 @@ def create_chat_interface(*, issuer, api_key, model=None):
 
     def respond(question, history, selected_model, owner, request):
         messages = []
+        current = None
         try:
             current = _request_session(issuer, request)
             messages = shown_history(history) if owner == current.principal else []
@@ -100,7 +101,29 @@ def create_chat_interface(*, issuer, api_key, model=None):
             return ("", messages, status("הבקשה הסתיימה עבור " + current.principal + "; הנתונים כפופים להרשאות הזהות."),
                     dump(queries), dump(sql), dump(result), dump(usage), current.principal)
         except Exception as exc:
-            messages.append({"role": "assistant", "content": "הבקשה לא הושלמה.\n" + safe(exc)})
+            diagnostics = getattr(exc, "diagnostics", None) if isinstance(exc, BankMcpError) else None
+            if (current is not None and isinstance(diagnostics, dict)
+                    and diagnostics.get("status") == "INCOMPLETE_MCP_ANSWER"
+                    and diagnostics.get("identity") == current.public_context()):
+                # Only this failed request's authenticated, sanitized evidence may be shown.
+                diagnostics = _redact({name: diagnostics.get(name) for name in (
+                    "status", "identity", "usage", "llm_requests", "tool_trace", "model", "mcp_transport"
+                )}, current.token)
+                message = _redact(str(exc), current.token)
+                messages.append({"role": "assistant", "content": "הבקשה לא הושלמה.\n" + safe(message)
+                                 + '\nאפשר לפתוח את הלשונית "קטלוג מגשי הנתונים" וללחוץ על "רענון הקטלוג" '
+                                 + "כדי לראות את המוצרים והמדדים הזמינים ללא בקשת OpenAI."})
+                usage = {"usage": diagnostics.get("usage", {}), "llm_requests": diagnostics.get("llm_requests", 0)}
+                return ("", messages, status("הבקשה לא הושלמה עבור " + current.principal
+                        + "; פרטי הניסיון וצריכת הטוקנים זמינים בפרטי הבקשה."),
+                        "", "", dump(diagnostics), dump(usage), current.principal)
+            # An unknown exception or evidence from another session is not safe UI text.
+            known_message = isinstance(exc, NaturalLanguageError) or (current is None and isinstance(exc, PermissionError))
+            message = (str(exc) if diagnostics is None and known_message
+                       else "אירעה שגיאה במהלך הבקשה. אפשר לרענן את הקטלוג ולנסות שוב.")
+            if current is not None:
+                message = _redact(message, current.token)
+            messages.append({"role": "assistant", "content": "הבקשה לא הושלמה.\n" + safe(message)})
             return ("", messages, status("הבקשה נכשלה; לא הוצגה תוצאה שמורה ממשתמש אחר."), "", "", "", "", "")
     respond.__annotations__["request"] = gr.Request
 

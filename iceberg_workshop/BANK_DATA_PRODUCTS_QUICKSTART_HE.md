@@ -44,7 +44,7 @@ docker compose version
 
 <p>ב־macOS או Linux הנתיב הוא <code dir="ltr">.venv/bin/python</code>. קובץ הדרישות משתמש בתלויות של מחברת Cube, ובכללן MCP, Gradio ו־python-dotenv.</p>
 
-<p>בחרו ב־VS Code או Cursor את ה־kernel של אותה סביבה. התא הראשון במחברת מציג <code dir="ltr">sys.executable</code> ומוודא שהגרסאות הנדרשות מותקנות <strong>לפני הפעלת Docker</strong>. לאחר התקנה או עדכון קוד הפעילו <strong>Restart Kernel</strong> והריצו מהתחלה; אין לערבב אובייקטים ישנים בזיכרון עם קוד חדש שנמשך מ־Git.</p>
+<p>בחרו ב־VS Code או Cursor את ה־kernel של אותה סביבה. התא הראשון במחברת מציג <code dir="ltr">sys.executable</code> ומוודא שהגרסאות הנדרשות מותקנות <strong>לפני הפעלת Docker</strong>. לאחר התקנת ספריות או בתחילת ריצה חדשה הפעילו <strong>Restart Kernel</strong> והריצו מהתחלה. לעדכון ממוקד של תיקון הצ׳אט בזמן שהמעבדה כבר פועלת, השתמשו ב<a href="#bank-chat-model-turns">רענון הממשק המתואר בהמשך</a>, השומר על אובייקט המעבדה הקיים.</p>
 
 <h2>2. הגדרת OpenAI במחשב שלכם</h2>
 
@@ -132,10 +132,51 @@ OPENAI_MODEL=gpt-5.4-mini
 <tr><td>הבנייה נכשלה בהורדה</td><td>קראו את הלוג המקורי. כשל הורדת image או קובץ אינו אישור שהאינטגרציה נבדקה</td></tr>
 <tr><td>שלב קודם חסר</td><td>הריצו לפי הסדר; אין לשנות ידנית את <code dir="ltr">BANK_STAGE</code> כדי לעקוף בדיקה</td></tr>
 <tr><td>אין שאלה פעילה בצ׳אט</td><td>מצב המפתח בתא ההגדרות; הקטלוג יכול לפעול גם כאשר שאלות חסומות ללא מפתח</td></tr>
+<tr><td><code dir="ltr">No final answer after 6 model turns</code></td><td><a href="#bank-chat-model-turns">עדכון קוד הצ׳אט ורענון Python ו־Gradio בלבד</a>, תוך שמירת המעבדה הפעילה</td></tr>
 <tr><td>09 מציגה אותו מנהל בשני חלונות</td><td>השתמשו בפרופילי דפדפן נפרדים או בחלון פרטי כדי להפריד cookies</td></tr>
 <tr><td>לקוח זר מחזיר רשימה ריקה</td><td>זו התוצאה הצפויה כאשר הזהות מוגבלת לסניף אחר; בדקו גם שאילתה על הלקוח המותר</td></tr>
 </tbody>
 </table>
+
+<h3 id="bank-chat-model-turns">הצ׳אט מציג No final answer after 6 model turns</h3>
+
+<p>ההודעה אומרת שהמודל מיצה את סבבי בחירת הכלים לפני שהפיק תשובה סופית. כאשר בדיקות Cube ו־MCP כבר עברו וה־kernel עדיין מחזיק את <code dir="ltr">lab</code>, אפשר לקבל את תיקון הצ׳אט בלי להקים שוב את השירותים או לטעון שוב את הנתונים.</p>
+
+<ol>
+<li>לאחר שהבקשה הפעילה בצ׳אט הסתיימה, עדכנו בטרמינל מתוך שורש המאגר:</li>
+</ol>
+
+<pre dir="ltr"><code>git status --short
+git pull --ff-only
+</code></pre>
+
+<p>המשיכו לאחר שהעדכון הסתיים בהצלחה. שמרו את ה־kernel הפעיל. בתא Python חדש באותה מחברת הריצו:</p>
+
+<pre dir="ltr"><code>import importlib
+
+if globals().get("BANK_CHAT") is not None:
+    BANK_CHAT.close()
+    BANK_CHAT = None
+
+import cube_bank_lab.natural_language as bank_nl
+import cube_bank_lab.chat_ui as bank_ui
+
+importlib.invalidate_caches()
+bank_nl = importlib.reload(bank_nl)
+bank_ui = importlib.reload(bank_ui)
+</code></pre>
+
+<ol start="2">
+<li>הריצו מחדש <strong>רק את תא הקוד בסעיף 11</strong>, שמייבא <code dir="ltr">launch_chat_interface</code> ויוצר את <code dir="ltr">BANK_CHAT</code> עם <code dir="ltr">issuer=lab.auth</code>. במחברת 09 כותרת הסעיף היא “פותחים Gradio ונכנסים כמנהל”; במחברת 08 היא “פותחים צ׳אט וקטלוג ב־Gradio”. אם שיניתם גם את <code dir="ltr">.env</code>, הריצו קודם את תא ההגדרות בסעיף 10.</li>
+<li>פתחו את כתובת Gradio החדשה שהודפסה. ב־09 התחברו עם פרטי ההדגמה של אותה ריצה, המוצגים שוב בתא. אובייקט <code dir="ltr">lab.auth</code> נשמר, ולכן זהויות המנהלים והסיסמאות של הריצה נשארות בתוקף.</li>
+<li>פתחו “קטלוג מגשי הנתונים” ולחצו “רענון הקטלוג”. הפעולה קוראת את ההגדרות דרך MCP באותה זהות מאומתת, ללא OpenAI וללא צורך במפתח. לאחר מכן נסו שוב שאלה בצ׳אט.</li>
+</ol>
+
+<p><strong>הרענון סוגר רק את Gradio וטוען מחדש את שני מודולי הצ׳אט של Python.</strong> השאירו את <code dir="ltr">lab</code> ואת שירותי Docker פעילים, ואת <code dir="ltr">CLEAN_UP_NOW=False</code>. לצורך תיקון זה אין להריץ <code dir="ltr">Run All</code>, את תא יצירת <code dir="ltr">lab</code>, את <code dir="ltr">lab.prepare()</code> או את תא הניקוי.</p>
+
+<p>הקוד המעודכן טוען מראש דרך MCP את כל הגדרות המוצרים המורשים לזהות המאומתת של הבקשה, לפני הפנייה הראשונה למודל. ברירת המחדל נשארת עד שישה סבבי מודל. אם מגיעים לסבב האחרון, הוא מוקדש לסיכום ללא הפעלת כלים נוספים, בתוך מכסת הבקשות הקיימת. מגבלות קריאות הכלים וזמן הריצה נשמרות. תשובת נתונים דורשת קריאת <code dir="ltr">query_metrics</code> מוצלחת באותה שאלה; כשל בהפקת תשובה תקינה עדיין מוצג כאבחון כשל.</p>
+
+<p>אם הבקשה עדיין נכשלת, פתחו “פרטי הבקשה: שאילתות, SQL, קריאות MCP וטוקנים” ובדקו את האבחון ואת קריאות הכלים של אותה בקשה, כולל האם <code dir="ltr">query_metrics</code> הצליח. שמרו את הודעת השגיאה ואת שם המודל לצורך בירור. רענון הקטלוג מוכיח את מסלול הקטלוג בלבד; בדיקת OpenAI חיה מתבצעת כששולחים שאלה בפועל מהמחשב שלכם.</p>
 
 <p>לפני שמירת מחברת ל־Git נקו outputs. אל תכללו קובצי <code dir="ltr">.env</code>, טוקנים או סיסמאות שנוצרו בזמן הריצה. קובצי המקור והמחברות המסופקים אינם כוללים פלטי ריצה או מפתחות.</p>
 
