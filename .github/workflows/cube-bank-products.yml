@@ -70,11 +70,21 @@ jobs:
         run: python -m pip install -r cube_bank_lab/requirements.txt
       - name: Prepare the disposable runner for Doris
         run: sudo sysctl -w vm.max_map_count=2000000
-      - name: Build base lab images
-        id: base_images
-        run: docker compose -f polaris_stack/compose.yaml build
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build and cache the Flink image
+        id: flink_image
+        uses: docker/build-push-action@v7
+        with:
+          context: iceberg_workshop/polaris_stack
+          file: iceberg_workshop/polaris_stack/Flink.Dockerfile
+          load: true
+          push: false
+          tags: ai-iceberg-flink:1.20.3-iceberg1.9.2
+          cache-from: type=gha,scope=bank-flink
+          cache-to: type=gha,mode=max,scope=bank-flink,ignore-error=true
       - name: Diagnose Maven access inside the pinned Flink image
-        if: ${{ failure() && steps.base_images.outcome == 'failure' }}
+        if: ${{ failure() && steps.flink_image.outcome == 'failure' }}
         timeout-minutes: 3
         run: |
           flink_diagnostic_image="$(python -c 'from pathlib import Path; print(next(line.split()[1] for line in Path("polaris_stack/Flink.Dockerfile").read_text().splitlines() if line.startswith("FROM ")))')"
@@ -86,7 +96,7 @@ jobs:
             set -u
             wget --version
             artifact="org/apache/flink/flink-sql-connector-kafka/3.4.0-1.20/flink-sql-connector-kafka-3.4.0-1.20.jar"
-            for central in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2; do
+            for central in https://maven-central.storage-download.googleapis.com/maven2 https://repo.maven.apache.org/maven2; do
               printf "\nMaven endpoint: %s\n" "$central"
               if wget --server-response --tries=1 --timeout=20 \
                 -O /tmp/flink-kafka-diagnostic.jar "${central}/${artifact}"; then
@@ -98,6 +108,8 @@ jobs:
               rm -f /tmp/flink-kafka-diagnostic.jar
             done
           '
+      - name: Build the MinIO image
+        run: docker compose -f polaris_stack/compose.yaml build minio
       - name: Verify both isolated live modes and real MCP without OpenAI
         run: python -m cube_bank_lab.smoke_test --live --no-build --output-dir outputs/bank_ci
       - uses: actions/upload-artifact@v4

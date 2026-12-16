@@ -1,25 +1,36 @@
-# Same runtime and connector versions as notebook 02; bounded Maven retries
-# keep transient rate limits/service failures from breaking the Polaris build.
+# Same pinned runtime and connector versions as notebook 02.
+# Google-hosted Central mirror: https://docs.cloud.google.com/docs/buildpacks/java
+# A same-source SHA-1 is a repository consistency check, not independent authenticity.
 FROM flink:1.20.3-scala_2.12-java17@sha256:6a2b771c073b523e43d72b46e338ce6cef25e969965444f6afe1b0bb15fa9772
 
 USER root
-# -nv preserves HTTP failures in the build log. Permanent errors such as 404
-# fail immediately; only the listed transient HTTP statuses are retried.
-# A .part file is moved into /lib only after a complete successful download.
+# Keep TLS verification and bounded transient retries; do not retry HTTP 429.
+# Only a complete JAR with a valid matching sidecar is moved into /lib.
 RUN set -eu; \
+    fetch() { \
+      wget -nv --server-response --tries=2 --waitretry=3 --timeout=30 --retry-connrefused \
+        --retry-on-http-error=500,502,503,504 -O "$2" "$1"; \
+    }; \
     download() { \
       artifact="$1"; \
       destination="/opt/flink/lib/${artifact##*/}"; \
-      for central in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2; do \
-        if wget -nv --tries=3 --waitretry=3 --timeout=30 --retry-connrefused \
-          --retry-on-http-error=429,500,502,503,504 \
-          -O "${destination}.part" "${central}/${artifact}"; then \
-          mv "${destination}.part" "${destination}"; \
-          return 0; \
+      for central in https://maven-central.storage-download.googleapis.com/maven2 https://repo.maven.apache.org/maven2; do \
+        if fetch "${central}/${artifact}" "${destination}.part" && \
+           fetch "${central}/${artifact}.sha1" "${destination}.sha1.part"; then \
+          expected_sha1="$(tr -d '[:space:]' < "${destination}.sha1.part")"; \
+          if printf '%s\n' "$expected_sha1" | grep -Eq '^[0-9a-fA-F]{40}$'; then \
+            if printf '%s  %s\n' "$expected_sha1" "${destination}.part" | sha1sum -c -; then \
+              mv "${destination}.part" "${destination}"; \
+              rm -f "${destination}.sha1.part"; \
+              return 0; \
+            fi; \
+          else \
+            printf 'Invalid SHA-1 sidecar for %s from %s\n' "$artifact" "$central" >&2; \
+          fi; \
         fi; \
-        rm -f "${destination}.part"; \
+        rm -f "${destination}.part" "${destination}.sha1.part"; \
       done; \
-      printf 'Unable to download from either official Maven Central HTTPS endpoint: %s\n' "$artifact" >&2; \
+      printf 'Unable to download and verify the Maven artifact: %s\n' "$artifact" >&2; \
       return 1; \
     }; \
     mkdir -p /opt/flink/var/checkpoints /opt/flink/var/savepoints; \
