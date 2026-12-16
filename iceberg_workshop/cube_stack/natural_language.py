@@ -8,11 +8,14 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import random
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tempfile import TemporaryFile
 from urllib.parse import urlsplit
@@ -25,6 +28,9 @@ TOTAL_TIMEOUT = 480
 CATALOG_TIMEOUT = 90
 TOOL_TIMEOUT = 155
 MAX_TOOL_CALLS = 12
+OPENAI_MAX_ATTEMPTS = 3
+OPENAI_REQUEST_TIMEOUT = 90.0
+OPENAI_MAX_RETRY_DELAY = 10.0
 
 SYSTEM_INSTRUCTIONS = """You answer questions about the Cube semantic model in Hebrew.
 Use only the discovered MCP tools and the evidence they actually return.
@@ -79,20 +85,79 @@ def _redact(value, secret):
     return value
 
 
+def _retry_after_delay(value: str | None) -> float | None:
+    """Read Retry-After without copying an untrusted header into an error."""
+    if not value:
+        return None
+    try:
+        delay = float(value)
+    except ValueError:
+        try:
+            retry_at = parsedate_to_datetime(value)
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            delay = max(0.0, retry_at.timestamp() - time.time())
+        except (OverflowError, TypeError, ValueError):
+            return None
+    return delay if delay >= 0 else None
+
+
 async def _openai_response(payload: dict, *, api_key: str) -> dict:
-    """Small HTTP seam: tests replace this call, never the actual MCP transport."""
+    """Retry only this HTTP request; never replay MCP tools or a model turn."""
     try:
         import httpx
     except ImportError:
         raise NaturalLanguageError("Install the MCP notebook requirements in the selected Python kernel.") from None
+    attempt = 0
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0), follow_redirects=False) as client:
-            response = await client.post(
-                RESPONSES_URL, json=payload,
-                headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
-            )
-    except httpx.RequestError:
-        raise NaturalLanguageError("Cannot reach OpenAI API. Check the connection and retry the question.") from None
+        # One shared budget prevents retries from multiplying the old 90s wait.
+        # External cancellation (including the caller's 480s budget) propagates.
+        async with asyncio.timeout(OPENAI_REQUEST_TIMEOUT) as budget:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(OPENAI_REQUEST_TIMEOUT, connect=15.0), follow_redirects=False,
+            ) as client:
+                for attempt in range(1, OPENAI_MAX_ATTEMPTS + 1):
+                    response = None
+                    try:
+                        response = await client.post(
+                            RESPONSES_URL, json=payload,
+                            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+                        )
+                    except httpx.TransportError:
+                        failure = "OpenAI API connection failed."
+                    except httpx.RequestError:
+                        raise NaturalLanguageError(
+                            "Cannot reach OpenAI API. Check the connection and retry the question."
+                        ) from None
+                    else:
+                        if not 500 <= response.status_code < 600:
+                            break
+                        failure = f"OpenAI API returned HTTP {response.status_code}."
+                    if attempt == OPENAI_MAX_ATTEMPTS:
+                        raise NaturalLanguageError(
+                            f"{failure} No valid OpenAI response received after {attempt} attempts; "
+                            "automatic retries exhausted. Wait and retry the question later."
+                        ) from None
+                    delay = min(2 ** (attempt - 1) + random.uniform(0.0, 0.25), OPENAI_MAX_RETRY_DELAY)
+                    retry_after = _retry_after_delay(response.headers.get("Retry-After")) if response is not None else None
+                    if retry_after is not None:
+                        if retry_after > OPENAI_MAX_RETRY_DELAY:
+                            raise NaturalLanguageError(
+                                f"{failure} Retry-After requires a longer wait than this notebook can retry "
+                                "automatically. Wait and retry the question later."
+                            ) from None
+                        delay = max(delay, retry_after)
+                    if delay >= budget.when() - asyncio.get_running_loop().time():
+                        raise NaturalLanguageError(
+                            f"{failure} The OpenAI retry time budget is exhausted after {attempt} attempts. "
+                            "No valid OpenAI response was received. Wait and retry the question later."
+                        ) from None
+                    await asyncio.sleep(delay)
+    except TimeoutError:
+        raise NaturalLanguageError(
+            f"The OpenAI request time budget is exhausted after {attempt} attempts. "
+            "No valid OpenAI response was received. Wait and retry the question later."
+        ) from None
     if response.status_code != 200:
         advice = {
             400: "Check that OPENAI_MODEL supports Responses function calling and structured outputs.",
