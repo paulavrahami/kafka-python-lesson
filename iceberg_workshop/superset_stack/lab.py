@@ -1,4 +1,4 @@
-"""Notebook 07: verify saved Superset charts through Cube's SQL API.
+"""Notebook 09: verify saved Superset charts through Cube's SQL API.
 
 The host needs only Python's standard library. A successful live report requires
 authenticated SQL, saved dashboard definitions, real chart-data API responses,
@@ -136,7 +136,7 @@ class SupersetCubeLab:
         if not re.fullmatch(r"[a-z0-9_]{1,48}", self.run_id):
             raise ValueError("run_id must contain 1-48 lowercase letters, digits or underscores")
         self.folder = Path(__file__).resolve().parent
-        self.output_dir = (Path(output_dir) if output_dir else WORKSHOP / "outputs" / ("notebook07_" + self.run_id)).resolve()
+        self.output_dir = (Path(output_dir) if output_dir else WORKSHOP / "outputs" / ("notebook09_" + self.run_id)).resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
         # Cube's environment-file port and Python URL must refer to the same port.
         cube_port = int(os.getenv("CUBE_LAB_API_PORT", "14001"))

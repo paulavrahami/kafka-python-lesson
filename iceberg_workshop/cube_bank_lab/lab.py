@@ -1,4 +1,4 @@
-"""Isolated, bounded Iceberg + Doris + Cube laboratories for notebooks 08/09.
+"""Isolated, bounded Iceberg + Doris + Cube laboratories for notebooks 07/08.
 
 No Docker, HTTP, port discovery, LLM call or signing secret disclosure occurs
 in offline mode. Live success is recorded only after real service observations.
@@ -92,7 +92,7 @@ class BankLab:
         if not re.fullmatch(r"[a-z0-9_]{1,48}", self.run_id):
             raise ValueError("run_id must contain 1–48 lowercase letters, digits or underscores")
         self.folder = Path(__file__).resolve().parent
-        number = "09" if self.restricted else "08"
+        number = "08" if self.restricted else "07"
         self.output_dir = (Path(output_dir) if output_dir else self.folder.parent / "outputs" / f"notebook{number}_{self.run_id}").resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.base_project = "ai-bank-base-" + self.run_id

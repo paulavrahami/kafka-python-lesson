@@ -70,7 +70,7 @@ OPENAI_MODEL=gpt-5.4-mini
 
 ## 4. ריצה חדשה
 
-פתחו Docker Desktop במצב Linux containers והמתינו למוכנות. סיימו קודם עבודה במחברות 05/05ב/05c/07 שמשתמשות באותו בסיס Docker.
+פתחו Docker Desktop במצב Linux containers והמתינו למוכנות. סיימו קודם עבודה במחברות 05/05ב/05c/09 שמשתמשות באותו בסיס Docker.
 
 ברירת המחדל במחברת:
 

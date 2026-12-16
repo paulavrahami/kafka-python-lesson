@@ -1,6 +1,6 @@
-# מחברת 7 — Superset מעל Cube, Doris ו־Polaris
+# מחברת 9 — Superset מעל Cube, Doris ו־Polaris
 
-פתחו את [07_superset_cube_dashboard_HE.ipynb](07_superset_cube_dashboard_HE.ipynb).
+פתחו את [09_superset_cube_dashboard_HE.ipynb](09_superset_cube_dashboard_HE.ipynb).
 
 המחברת מוסיפה **דשבורד Apache Superset המבוסס על המדדים הארגוניים של Cube**. היא מקימה חיבור, Dataset, שני כרטיסי מדדים, טבלת פילוח וטבלה מסוננת לעדיפות גבוהה; משווה את נתוני התרשימים ל־Cube, ל־Doris ול־Python; ומוודאת שהם מתעדכנים אחרי אצוות אירועים נוספת.
 
@@ -43,7 +43,7 @@ cd kafka-python-lesson\iceberg_workshop
 
 | קובץ או תיקייה | תפקיד |
 |---|---|
-| `07_superset_cube_dashboard_HE.ipynb` | המחברת החדשה |
+| `09_superset_cube_dashboard_HE.ipynb` | המחברת החדשה |
 | `superset_stack/` | Superset, ממשק SQL של Cube וקוד הדשבורד |
 | `cube_stack/` | המודל הסמנטי ובדיקות Cube |
 | `polaris_stack/` | Kafka, Flink, Polaris, MinIO ו־Doris |
@@ -122,7 +122,7 @@ START_BASE_STACK_AUTOMATICALLY = True
 |---|---|
 | שם משתמש | `admin` |
 | סיסמת הדגמה | `superset-local-demo` |
-| Cube REST במחברת 7 | `http://127.0.0.1:14001` |
+| Cube REST במחברת 9 | `http://127.0.0.1:14001` |
 | Cube PostgreSQL מהמחשב | `127.0.0.1:15432` |
 | Cube מתוך Superset | `cube-superset:15432` |
 | פרויקט Compose | `ai-superset-cube-lab` |
@@ -219,7 +219,7 @@ docker compose -f polaris_stack/compose.yaml down --remove-orphans
 
 נוצרו בפועל חיבור ל־Cube, Dataset, דשבורד וארבעה תרשימים שמורים. נתוני התרשימים השתנו מ־2 אירועים ו־2 פניות ייחודיות ל־5 אירועים ו־4 פניות ייחודיות. הסינון והפילוח תאמו ל־Cube REST, ל־SQL ישיר ב־Doris ול־Python. נבדקו גם התחברות ל־SQL API, דחיית סיסמה שגויה, הכותרות בעברית, snapshot חדש ואותו מופע Cube. 39 בדיקות הקוד עברו.
 
-הסטטוס שהתקבל הוא `LIVE_SUPERSET_CUBE_INTEGRATION_VERIFIED`. [תוצאות האימות המדויקות, כולל SQL וערכי התרשימים](validation/07_superset_cube_dashboard_HE.json), נשמרו לצד המחברת. מזהי snapshot נשמרו בתיעוד כמחרוזות כדי לשמר את כל הספרות גם בקריאה דרך JavaScript.
+הסטטוס שהתקבל הוא `LIVE_SUPERSET_CUBE_INTEGRATION_VERIFIED`. [תוצאות האימות המדויקות, כולל SQL וערכי התרשימים](validation/09_superset_cube_dashboard_HE.json), נשמרו לצד המחברת. מזהי snapshot נשמרו בתיעוד כמחרוזות כדי לשמר את כל הספרות גם בקריאה דרך JavaScript.
 
 הסביבה שנבדקה הייתה סביבת CI זמנית, והקונטיינרים שלה נעצרו בסיום. להרצה במחשב שלכם פעלו לפי השלבים במדריך. בדיקת הדשבורד הייתה דרך ה־API; עיון חזותי בדפדפן נשאר חלק מהתרגיל.
 

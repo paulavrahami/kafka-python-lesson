@@ -6,8 +6,8 @@ on:
       - 'iceberg_workshop/cube_bank_lab/**'
       - 'iceberg_workshop/cube_stack/**'
       - 'iceberg_workshop/polaris_stack/**'
-      - 'iceberg_workshop/08_cube_bank_data_products_HE.ipynb'
-      - 'iceberg_workshop/09_cube_branch_permissions_HE.ipynb'
+      - 'iceberg_workshop/07_cube_bank_data_products_HE.ipynb'
+      - 'iceberg_workshop/08_cube_branch_permissions_HE.ipynb'
       - 'iceberg_workshop/tests/test_cube_bank*.py'
       - 'iceberg_workshop/tests/check_bank_cube_compiler.cjs'
       - '.github/workflows/cube-bank-products.yml'
@@ -43,7 +43,7 @@ jobs:
         env:
           CUBE_BANK_LIVE: '0'
         run: |
-          python -c "import nbformat; from nbclient import NotebookClient; files=['08_cube_bank_data_products_HE.ipynb','09_cube_branch_permissions_HE.ipynb']; [(nbformat.validate(n), NotebookClient(n, timeout=120, kernel_name='python3').execute(), print(f+' offline: passed')) for f in files for n in [nbformat.read(f, as_version=4)]]"
+          python -c "import nbformat; from nbclient import NotebookClient; files=['07_cube_bank_data_products_HE.ipynb','08_cube_branch_permissions_HE.ipynb']; [(nbformat.validate(n), NotebookClient(n, timeout=120, kernel_name='python3').execute(), print(f+' offline: passed')) for f in files for n in [nbformat.read(f, as_version=4)]]"
       - uses: actions/setup-node@v4
         if: runner.os == 'Linux'
         with:

@@ -6,7 +6,7 @@ on:
       - 'iceberg_workshop/superset_stack/**'
       - 'iceberg_workshop/cube_stack/**'
       - 'iceberg_workshop/polaris_stack/**'
-      - 'iceberg_workshop/07_superset_cube_dashboard_HE.ipynb'
+      - 'iceberg_workshop/09_superset_cube_dashboard_HE.ipynb'
       - 'iceberg_workshop/tests/test_superset_lab.py'
       - '.github/workflows/superset-cube-lab.yml'
   workflow_dispatch:

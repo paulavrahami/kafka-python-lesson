@@ -1,4 +1,4 @@
-"""Small, deterministic synthetic banking/service fixtures for notebooks 08–09.
+"""Small, deterministic synthetic banking/service fixtures for notebooks 07–08.
 
 Money uses decimal strings, not binary floats. Every service event names both
 its customer and representative; validation proves their branch ownership agrees.
