@@ -1,0 +1,68 @@
+name: Ontop virtual graph over Doris and bank Iceberg tables
+
+on:
+  push:
+    branches: ['codex/ontop-doris-bank-poc']
+    paths:
+      - 'iceberg_workshop/ontop_bank_poc/**'
+      - '.github/workflows/ontop-doris-bank-poc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ontop-bank-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  virtual-graph-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install the existing bank lab dependencies
+        run: python -m pip install -r cube_bank_lab/requirements.txt
+      - name: Download and verify pinned MySQL JDBC driver
+        run: python -m ontop_bank_poc.download_jdbc "$RUNNER_TEMP/ontop-jdbc"
+      - name: Prepare the disposable runner for Doris
+        run: sudo sysctl -w vm.max_map_count=2000000
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build and cache the existing Flink image
+        uses: docker/build-push-action@v7
+        with:
+          context: iceberg_workshop/polaris_stack
+          file: iceberg_workshop/polaris_stack/Flink.Dockerfile
+          load: true
+          push: false
+          tags: ai-iceberg-flink:1.20.3-iceberg1.9.2
+          cache-from: type=gha,scope=bank-flink
+          cache-to: type=gha,mode=max,scope=ontop-bank-flink,ignore-error=true
+      - name: Build the existing MinIO image
+        run: docker compose -f polaris_stack/compose.yaml build minio
+      - name: Pull the pinned Ontop endpoint
+        run: docker pull ontop/ontop:5.5.0
+      - name: Run SPARQL versus SQL, inference and live-source-change checks
+        run: >-
+          python -m ontop_bank_poc.run
+          --live --no-build
+          --jdbc-dir "$RUNNER_TEMP/ontop-jdbc"
+          --output-dir outputs/ontop_bank_ci
+          --run-id "ontop_ci_${{ github.run_id }}_${{ github.run_attempt }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ontop-doris-bank-evidence
+          path: iceberg_workshop/outputs/ontop_bank_ci/
+          retention-days: 14
