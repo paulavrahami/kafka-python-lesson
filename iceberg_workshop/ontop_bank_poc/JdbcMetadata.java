@@ -1,6 +1,6 @@
 /*
  * Read-only, dependency-free JDBC metadata adapter for the Ontop/Doris bank POC.
- * Run with Java 21's source launcher and the same Connector/J jar as Ontop:
+ * Run with the host JDK 21 or 25 source launcher and the same Connector/J jar as Ontop:
  *   java -cp mysql-connector-j.jar JdbcMetadata.java bank.properties lab_name metadata.json
  *
  * The JSON shape follows Ontop 5.5.0 JsonMetadata / JsonDatabaseTable. It supplies

@@ -36,7 +36,7 @@ jobs:
       - name: Install optional Gradio dependencies and test runner
         run: python -m pip install -r ontop_bank_poc/chat_requirements.txt pytest==9.2.0
       - name: Check query validation, evidence, errors and Gradio callbacks
-        run: python -m pytest tests/test_ontop_natural_language.py tests/test_ontop_gradio.py -q
+        run: python -m pytest tests/test_ontop_natural_language.py tests/test_ontop_gradio.py tests/test_ontop_java_runtime.py -q
       - name: Exercise localhost Gradio HTTP with explicitly labelled source and model fixtures
         run: python -m ontop_bank_poc.gradio_smoke --output outputs/notebook10_gradio/gradio_fixture_smoke.json
       - uses: actions/upload-artifact@v4
@@ -71,6 +71,21 @@ jobs:
           path: iceberg_workshop/outputs/notebook10_offline/
           retention-days: 14
   virtual-graph-integration:
+    name: virtual-graph-integration (${{ matrix.jdk_id }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - jdk_id: temurin21
+            distribution: temurin
+            java_version: '21'
+            expected_major: '21'
+            expected_exact: ''
+          - jdk_id: oracle25_0_1
+            distribution: oracle
+            java_version: '25.0.1'
+            expected_major: '25'
+            expected_exact: '25.0.1'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -81,10 +96,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
-          distribution: temurin
-          java-version: '21'
+          distribution: ${{ matrix.distribution }}
+          java-version: ${{ matrix.java_version }}
+      - name: Verify and record the selected host JDK
+        shell: python {0}
+        env:
+          ONTOP_CI_JAVA_MAJOR: ${{ matrix.expected_major }}
+          ONTOP_CI_JAVA_EXACT: ${{ matrix.expected_exact }}
+          ONTOP_CI_JAVA_DISTRIBUTION: ${{ matrix.distribution }}
+        run: |
+          import json
+          import os
+          import platform
+          import re
+          import shutil
+          import subprocess
+          from pathlib import Path
+
+          report = {"platform": platform.platform(), "distribution": os.environ["ONTOP_CI_JAVA_DISTRIBUTION"], "executables": {}}
+          for name in ("java", "javac"):
+              executable = shutil.which(name)
+              if executable is None:
+                  raise RuntimeError(f"{name} is missing")
+              result = subprocess.run([executable, "-version"], capture_output=True, text=True, check=True, timeout=15)
+              observed = (result.stdout + result.stderr).strip()
+              print(f"{executable}\n{observed}")
+              match = re.search(r'(?:version\s+"|javac\s+)(\d+(?:\.\d+)*)', observed)
+              if match is None or match.group(1).split(".")[0] != os.environ["ONTOP_CI_JAVA_MAJOR"]:
+                  raise RuntimeError(f"Unexpected {name} major: {observed}")
+              exact = os.environ["ONTOP_CI_JAVA_EXACT"]
+              if exact and match.group(1) != exact:
+                  raise RuntimeError(f"Expected {name} {exact}: {observed}")
+              report["executables"][name] = {"path": executable, "version": match.group(1), "output": observed}
+          output = Path("outputs/ontop_bank_ci")
+          output.mkdir(parents=True, exist_ok=True)
+          (output / "host_java.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
       - name: Install notebook and optional Gradio dependencies
         run: python -m pip install -r ontop_bank_poc/chat_requirements.txt
       - name: Download and verify pinned MySQL JDBC driver
@@ -107,18 +155,116 @@ jobs:
         run: docker compose -f polaris_stack/compose.yaml build minio
       - name: Pull the pinned Ontop endpoint
         run: docker pull ontop/ontop:5.5.0
+      - name: Record the separate JVM bundled in the pinned Ontop image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none \
+            --label "workshop.ontop.java_probe=${{ github.run_id }}_${{ github.run_attempt }}_${{ matrix.jdk_id }}" \
+            --entrypoint java ontop/ontop:5.5.0 -version \
+            2>&1 | tee outputs/ontop_bank_ci/container_java.log
       - name: Build the narrow Doris string-cast compatibility adapter
         run: python -m ontop_bank_poc.build_adapter "$RUNNER_TEMP/ontop-jdbc"
+      - name: Export exact image libraries for the Windows host Java check
+        if: matrix.jdk_id == 'oracle25_0_1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          portable_root="$RUNNER_TEMP/ontop-java25-host-libraries"
+          mkdir -p "$portable_root/lib" "$portable_root/jdbc"
+          image_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["ontop_image_id"])' "$RUNNER_TEMP/ontop-jdbc/adapter_build.json")"
+          container_id=""
+          cleanup() {
+            if [[ "$container_id" =~ ^[0-9a-f]{64}$ ]]; then
+              docker rm "$container_id"
+            fi
+          }
+          trap cleanup EXIT
+          container_id="$(docker create --pull=never --network none \
+            --name "ontop-java25-libraries-${{ github.run_id }}-${{ github.run_attempt }}" \
+            --label "workshop.ontop.java25_libraries=${{ github.run_id }}_${{ github.run_attempt }}" \
+            --entrypoint /bin/true "$image_id")"
+          [[ "$container_id" =~ ^[0-9a-f]{64}$ ]]
+          docker cp "$container_id:/opt/ontop/lib/." "$portable_root/lib"
+          cp "$RUNNER_TEMP/ontop-jdbc/adapter_build.json" "$portable_root/adapter_build.json"
+          cp "$RUNNER_TEMP/ontop-jdbc/mysql-connector-j-8.4.0.jar" "$portable_root/jdbc/"
+          cp "$RUNNER_TEMP/ontop-jdbc/jdbc_download.json" "$portable_root/jdbc/"
+      - name: Retain libraries for the native Windows Java check
+        if: matrix.jdk_id == 'oracle25_0_1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ontop-java25-host-libraries
+          path: ${{ runner.temp }}/ontop-java25-host-libraries/
+          if-no-files-found: error
+          retention-days: 1
       - name: Execute notebook 10, including SPARQL, SQL, inference and live change
         run: >-
           python -m ontop_bank_poc.notebook_ci
           --live --no-build --gradio-smoke
           --jdbc-dir "$RUNNER_TEMP/ontop-jdbc"
           --output-dir outputs/ontop_bank_ci
-          --run-id "ontop_ci_${{ github.run_id }}_${{ github.run_attempt }}"
+          --run-id "ontop_ci_${{ github.run_id }}_${{ github.run_attempt }}_${{ matrix.jdk_id }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ontop-doris-bank-evidence
+          name: ontop-doris-bank-evidence-${{ matrix.jdk_id }}
           path: iceberg_workshop/outputs/ontop_bank_ci/
+          retention-days: 14
+  windows-java25-host:
+    name: windows-java25-host (Oracle 25.0.1; no Docker)
+    needs: virtual-graph-integration
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+        # The manifest hashes must describe the same source bytes on both OSes.
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: oracle
+          java-version: '25.0.1'
+      - name: Verify the exact Oracle Java version on Windows
+        shell: python {0}
+        run: |
+          import re
+          import shutil
+          import subprocess
+
+          for name in ("java", "javac"):
+              executable = shutil.which(name)
+              if executable is None:
+                  raise RuntimeError(f"{name} is missing")
+              result = subprocess.run([executable, "-version"], capture_output=True, text=True, check=True, timeout=15)
+              observed = (result.stdout + result.stderr).strip()
+              print(f"{executable}\n{observed}")
+              match = re.search(r'(?:version\s+"|javac\s+)(\d+(?:\.\d+)*)', observed)
+              if match is None or match.group(1) != "25.0.1":
+                  raise RuntimeError(f"Expected {name} 25.0.1: {observed}")
+      - uses: actions/download-artifact@v4
+        with:
+          name: ontop-java25-host-libraries
+          path: ${{ runner.temp }}/ontop-java25-host-libraries
+      - name: Compile and execute host Java probes without Docker or a database
+        run: >-
+          python -m ontop_bank_poc.host_java_smoke
+          --libraries "$env:RUNNER_TEMP/ontop-java25-host-libraries/lib"
+          --adapter-report "$env:RUNNER_TEMP/ontop-java25-host-libraries/adapter_build.json"
+          --jdbc-dir "$env:RUNNER_TEMP/ontop-java25-host-libraries/jdbc"
+          --output outputs/notebook10_java25/host_java25.json
+          --expected-major 25
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook10-java25-windows-host
+          path: iceberg_workshop/outputs/notebook10_java25/
           retention-days: 14

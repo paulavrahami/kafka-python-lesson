@@ -47,13 +47,30 @@ LAUNCH_GRADIO = False
 
 ## 3. הכנות להרצה חיה ב־Windows
 
-נדרשים Python 3.12 או 3.13, Docker Desktop עם Linux containers על amd64, ו־**JDK 21**, הכולל גם `java` וגם `javac` ב־PATH. פתחו את Cursor/VS Code מחדש לאחר התקנת Java. בדקו בטרמינל:
+נדרשים Python 3.12 או 3.13, Docker Desktop עם Linux containers על amd64, ו־**JDK 21 או 25**, הכולל גם `java` וגם `javac` ב־PATH. שתי הפקודות חייבות להציג אותה גרסה ראשית: שתיהן 21 או שתיהן 25. פתחו את Cursor/VS Code מחדש לאחר התקנת Java. בדקו בטרמינל:
 
 ```powershell
 docker info
 docker compose version
 java -version
 javac -version
+```
+
+ה־JDK במחשב משמש לבניית מתאם Doris ולהפעלת כלי ייצוא המטא־דאטה דרך JDBC. שירות Ontop ממשיך לרוץ בתוך `ontop/ontop:5.5.0`, עם ה־JVM הכלולה בתמונה. לכן שינוי גרסת Java במחשב אינו מחליף את Java שבקונטיינר.
+
+**אם מותקנת אצלכם Java 25 והופיעה הודעת `Use JDK 21`:** עדכנו את הענף לפי סעיף 1, כולל `ontop_bank_poc/notebook.py`, ואז הפעילו Restart Kernel והריצו שוב מלמעלה. הורדת `ipynb` לבדה אינה מעדכנת את בדיקת הקדם. אם הוספתם תא שבוחר במפורש JDK 21 דרך `PATH`/`JAVA_HOME`, הסירו או השביתו אותו כדי להריץ עם 25. כשל בבדיקת הדרישות עצמה מתרחש לפני הכנת נתונים; אם כבר התחילה הכנה חיה בשלב מאוחר יותר, השתמשו תחילה בניקוי של הריצה הקיימת.
+
+אפשר לבדוק מתוך ה־kernel איזה Java הוא רואה:
+
+```python
+import shutil
+import subprocess
+for command in ("java", "javac"):
+    executable = shutil.which(command)
+    print(command, executable)
+    if executable:
+        result = subprocess.run([executable, "-version"], capture_output=True, text=True, timeout=15)
+        print(result.stdout + result.stderr)
 ```
 
 ל־Doris נדרשת הגדרת Linux `vm.max_map_count=2000000`. ב־Docker Desktop עם WSL2 בדקו תחילה:
@@ -191,6 +208,8 @@ LAUNCH_GRADIO = True
 |---|---|
 | `docker info` נתקע או מחזיר HTTP 500 | הפעילו מחדש Docker Desktop והמתינו ל־Engine תקין לפני הכנת נתונים |
 | `java` קיים אך `javac` חסר | הותקן JRE במקום JDK, או ש־PATH אינו מעודכן |
+| `Use JDK 21` כאשר מותקנת 25 | עדכנו גם את קוד העזר מהענף ובצעו Restart Kernel |
+| `java` ו־`javac` מציגים גרסאות ראשיות שונות | תקנו את סדר PATH כך ששניהם יהיו מאותו JDK 21 או 25 |
 | `PREREQUISITES_FAILED` | קראו את רשימת השגיאות; אין לעקוף אותה באמצעות שינוי דגלי מצב |
 | קובצי JAR/manifest חסרים או אינם תואמים | הריצו התקנת runtime עם `BUILD_RUNTIME=True` |
 | הכנה או INSERT כבר נוסו | ניקוי ממוקד ויצירת ריצה חדשה; אין שליחה חוזרת |

@@ -76,7 +76,8 @@ python -m ontop_bank_poc.run --run-id ontop_local_plan
 ```
 
 For the live experiment, use Docker with enough resources for the existing bank
-stack, Java 21, and the bank lab's Python dependencies:
+stack, host JDK 21 or 25 (matching `java` and `javac` majors on PATH), and the
+bank lab's Python dependencies:
 
 ```bash
 python -m pip install -r cube_bank_lab/requirements.txt
@@ -85,6 +86,11 @@ docker pull ontop/ontop:5.5.0
 python -m ontop_bank_poc.build_adapter outputs/ontop_jdbc
 python -m ontop_bank_poc.run --live --jdbc-dir outputs/ontop_jdbc
 ```
+
+The host JDK compiles the adapter with `--release 11` and runs the JDBC metadata
+source launcher. Ontop itself keeps the JVM bundled in `ontop/ontop:5.5.0`.
+Updating only the notebook file does not update the version gate in
+`ontop_bank_poc/notebook.py`; update the complete branch and restart the kernel.
 
 On Linux, the existing Doris prerequisite is `vm.max_map_count=2000000`.
 The workflow `.github/workflows/ontop-doris-bank-poc.yml` supplies this setting,

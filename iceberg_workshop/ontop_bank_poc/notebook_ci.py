@@ -118,6 +118,10 @@ def execute(args):
         "code_cells_executed": client.code_cells_executed,
         "gradio_http_checked": args.gradio_smoke,
         "openai_api_exercised": False,
+        "host_jdk": report.get("prerequisites", {}).get("host_jdk"),
+        "host_java_version": report.get("prerequisites", {}).get("checks", {}).get("java", {}).get("output"),
+        "host_javac_version": report.get("prerequisites", {}).get("checks", {}).get("javac", {}).get("output"),
+        "jdbc_metadata_export": report.get("jdbc_metadata_export"),
     }
     (output / "notebook_execution.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))

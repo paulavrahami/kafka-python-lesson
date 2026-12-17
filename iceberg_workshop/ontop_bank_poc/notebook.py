@@ -29,6 +29,9 @@ from .run import DORIS_TYPES_MODE, HERE, IMAGE, Experiment, build_cases, build_m
 
 
 JDBC_JAR = "mysql-connector-j-8.4.0.jar"
+# Keep this explicit: a newer host JDK is not automatically compatible with
+# the image's Guice libraries or the JDBC source-file launcher.
+SUPPORTED_HOST_JDK_MAJORS = (21, 25)
 VERIFIED_COMMIT = "66550bcd7a3e784002ec8737755b862594c3e2b8"
 VERIFIED_CI_RUN = "49890938499"
 RECOVERY = "Run lab.cleanup(), then create a fresh NotebookLab with a new run_id. Do not reset flags or resend INSERTs."
@@ -175,7 +178,7 @@ class NotebookLab:
                             "live_change", "query", "cleanup"],
             "requirements": {
                 "python": "3.12 or 3.13; the verified CI used 3.13",
-                "java": "JDK 21 with both java and javac on PATH",
+                "java": "Host JDK 21 or 25; java and javac must use the same major on PATH",
                 "docker": "Docker Engine with Linux amd64 containers and the docker compose plugin (v2 or newer)",
                 "doris_kernel_setting": "vm.max_map_count=2000000 in the Linux host/VM running Docker",
                 "memory": "Reserve capacity for the complete bank stack and two Ontop endpoints during inference controls.",
@@ -198,6 +201,9 @@ class NotebookLab:
             "platform": platform.system(),
             "executables": {name: shutil.which(name) for name in ("docker", "java", "javac")},
             "checks": {}, "errors": [],
+            "host_jdk": {"supported_majors": list(SUPPORTED_HOST_JDK_MAJORS),
+                         "observed_majors": {},
+                         "scope": "Notebook host only; the pinned Ontop container keeps its bundled JVM."},
             "doris_kernel_setting": "The Docker Linux host/VM needs vm.max_map_count=2000000; this helper does not change it.",
         }
         if not self.live:
@@ -229,9 +235,20 @@ class NotebookLab:
         for name in ("java", "javac"):
             if result["executables"][name]:
                 version = probe(name, [name, "-version"])
-                match = re.search(r'(?:version\s+"|javac\s+)(\d+)', version or "")
-                if version is not None and (match is None or int(match.group(1)) != 21):
-                    result["errors"].append(f"Use JDK 21 for both java and javac; observed {name}: {version}")
+                pattern = (r'(?m)^javac\s+(\d+)' if name == "javac"
+                           else r'(?m)^(?:openjdk|java)\s+version\s+"(\d+)')
+                match = re.search(pattern, version or "")
+                major = int(match.group(1)) if match else None
+                result["host_jdk"]["observed_majors"][name] = major
+                if version is not None and major not in SUPPORTED_HOST_JDK_MAJORS:
+                    result["errors"].append(
+                        f"Use host JDK 21 or 25 for both java and javac; observed {name}: {version}")
+        majors = result["host_jdk"]["observed_majors"]
+        if majors.get("java") is not None and majors.get("javac") is not None:
+            if majors["java"] != majors["javac"]:
+                result["errors"].append(
+                    "java and javac must use the same host JDK major (21 or 25); "
+                    f"observed java={majors['java']}, javac={majors['javac']}. Check PATH.")
         if result["executables"]["docker"]:
             compose = probe("docker_compose", ["docker", "compose", "version", "--short"])
             version = re.match(r"v?(\d+)\.", compose or "")
@@ -294,7 +311,7 @@ class NotebookLab:
                 download(self.jdbc_dir)
                 print("Pulling Ontop 5.5.0; Docker progress is saved in the source log directory...", flush=True)
                 self._experiment.lab._command(["docker", "pull", IMAGE], "notebook_ontop_pull", 900)
-                print("Building and checking the narrow Doris string-cast adapter with JDK 21...", flush=True)
+                print("Building and checking the narrow Doris string-cast adapter with the selected host JDK...", flush=True)
                 # The builder creates/removes only its own stopped container.
                 build_adapter(self.jdbc_dir, IMAGE)
             jdbc, adapter = self._runtime_manifests()

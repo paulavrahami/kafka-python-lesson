@@ -49,7 +49,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [07 — מגשי נתונים בנקאיים](07_cube_bank_data_products_HE.ipynb) | שני לקוחות בשני סניפים; שירות עם לקוח ונציג; קטלוג, MCP וצ׳אט ללא סינון עסקי לפי משתמש | שני פרויקטי Docker ייחודיים לריצה, נתוני Iceberg סינתטיים ו־Cube; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
 | [08 — הרשאות מנהלי סניפים](08_cube_branch_permissions_HE.ipynb) | אותן שאלות תחת שני מנהלים; JWT מאומת, מדיניות Cube ובדיקת בקשה לסניף אחר; תרשים השוואת יתרות למפעיל המחברת באמצעות שתי זהויות נפרדות | עצמאית ממחברת 07; התחברות Gradio נפרדת לכל מנהל; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
 | [09 — Superset מעל Cube](09_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
-| [10 — Ontop וגרף ידע וירטואלי](10_ontop_doris_virtual_graph_HE.ipynb) | אונטולוגיה, RDF, מיפויים, SPARQL מעל Doris, הסקה ועדכון מקור; 10+3+1 בדיקות; צ׳אט Gradio אופציונלי בעברית | ברירת מחדל ללא שירותים; לחי Docker Linux amd64 ו־JDK 21; לצ׳אט תלויות נפרדות ו־OpenAI; [מדריך הפעלה](ONTOP_DORIS_QUICKSTART_HE.md) |
+| [10 — Ontop וגרף ידע וירטואלי](10_ontop_doris_virtual_graph_HE.ipynb) | אונטולוגיה, RDF, מיפויים, SPARQL מעל Doris, הסקה ועדכון מקור; 10+3+1 בדיקות; צ׳אט Gradio אופציונלי בעברית | ברירת מחדל ללא שירותים; לחי Docker Linux amd64 ו־JDK 21 או 25; לצ׳אט תלויות נפרדות ו־OpenAI; [מדריך הפעלה](ONTOP_DORIS_QUICKSTART_HE.md) |
 
 ## מה אומת במחברות 1–4
 
