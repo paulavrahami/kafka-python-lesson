@@ -6,7 +6,7 @@
 
 **חדש — מחברות 07–08:** [מגשי נתונים בנקאיים ללא סינון לפי משתמש](07_cube_bank_data_products_HE.ipynb), ולאחריה [מנהלי סניפים והרשאות גם דרך MCP וצ׳אט](08_cube_branch_permissions_HE.ipynb). שתי מחברות עצמאיות עם לקוחות, פיקדונות, הלוואות, שירות, נציגים ומנהלים; Gradio בעברית, OpenAI מ־`.env`, ומגשים הנאכפים ב־Cube. [התקנה, עדכון מ־Git והרצה](BANK_DATA_PRODUCTS_QUICKSTART_HE.md).
 
-**חדש — מחברת 10:** [גרף ידע וירטואלי עם Ontop מעל Doris ו־Iceberg](10_ontop_doris_virtual_graph_HE.ipynb). סמנטיקה ואונטולוגיה מאפס, RDF, מיפויים, SPARQL ו־SQL שנוצר, הסקה ושינוי חי של פיקדון. ברירת המחדל היא מצב לימוד; ההרצה החיה מבודדת ואינה דורשת Cube או LLM. [התקנה והרצה ב־Windows](ONTOP_DORIS_QUICKSTART_HE.md).
+**חדש — מחברת 10 (בענף `codex/ontop-doris-bank-poc`):** [גרף ידע וירטואלי עם Ontop מעל Doris ו־Iceberg](10_ontop_doris_virtual_graph_HE.ipynb). סמנטיקה ואונטולוגיה מאפס, RDF, מיפויים, SPARQL ו־SQL שנוצר, הסקה ושינוי חי של פיקדון. ברירת המחדל היא מצב לימוד; ההרצה החיה מבודדת ואינה דורשת Cube או LLM. [התקנה והרצה ב־Windows](ONTOP_DORIS_QUICKSTART_HE.md).
 
 **מטלה 3 — ליגת השירות בבנק:** [דרישות מלאות, ניקוד, הרשאות, בדיקות והגשה ב־Git](ASSIGNMENT_03_BANK_SERVICE_LEAGUE_HE.md). המטלה מחייבת את כל הארכיטקטורה: Kafka, Flink, Iceberg/MinIO, Polaris/PostgreSQL, Doris, Cube, Superset, MCP ו־Gradio/OpenAI. [20 מקרי התחרות המשותפים](assignment_03_bank_service_cases.json). כל מחברות הסדנה כוללות כעת איור ארכיטקטורה רלוונטי; הקוד במחברות הקיימות נשמר.
 

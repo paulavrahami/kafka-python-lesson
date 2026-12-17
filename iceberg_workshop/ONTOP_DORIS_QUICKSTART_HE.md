@@ -10,10 +10,12 @@
 
 ## 1. עדכון הפרויקט והתקנת Python
 
-ב־PowerShell, מתיקיית המאגר הקיימת:
+המחברת וקוד העזר זמינים בענף `codex/ontop-doris-bank-poc`. ב־PowerShell, מתיקיית המאגר הקיימת:
 
 ```powershell
 cd C:\Users\paula\projects\kafka-python-lesson
+git fetch origin
+git switch codex/ontop-doris-bank-poc
 git pull --ff-only
 cd iceberg_workshop
 uv pip install --python .venv\Scripts\python.exe -r ontop_bank_poc\requirements.txt
