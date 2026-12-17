@@ -18,13 +18,13 @@ from nbclient import NotebookClient
 
 HERE = Path(__file__).resolve().parent
 WORKSHOP = HERE.parent
-NOTEBOOK = WORKSHOP / "10_ontop_doris_virtual_graph_HE.ipynb"
+NOTEBOOK = WORKSHOP / "09_ontop_doris_virtual_graph_HE.ipynb"
 
 
 def execute(args):
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    executed_path = output / "10_ontop_doris_virtual_graph_HE.executed.ipynb"
+    executed_path = output / "09_ontop_doris_virtual_graph_HE.executed.ipynb"
     if executed_path.exists():
         raise FileExistsError("Use a fresh output directory; keep earlier notebook evidence.")
     notebook = nbformat.read(NOTEBOOK, as_version=4)

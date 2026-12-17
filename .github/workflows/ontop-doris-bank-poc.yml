@@ -1,11 +1,11 @@
-name: Notebook 10 - Ontop virtual graph over Doris and Iceberg
+name: Notebook 09 - Ontop virtual graph over Doris and Iceberg
 
 on:
   push:
     branches: ['codex/ontop-doris-bank-poc']
     paths:
       - 'iceberg_workshop/ontop_bank_poc/**'
-      - 'iceberg_workshop/10_ontop_doris_virtual_graph_HE.ipynb'
+      - 'iceberg_workshop/09_ontop_doris_virtual_graph_HE.ipynb'
       - 'iceberg_workshop/tests/test_ontop_*.py'
       - '.github/workflows/ontop-doris-bank-poc.yml'
   workflow_dispatch:
@@ -38,12 +38,12 @@ jobs:
       - name: Check query validation, evidence, errors and Gradio callbacks
         run: python -m pytest tests/test_ontop_natural_language.py tests/test_ontop_gradio.py tests/test_ontop_java_runtime.py -q
       - name: Exercise localhost Gradio HTTP with explicitly labelled source and model fixtures
-        run: python -m ontop_bank_poc.gradio_smoke --output outputs/notebook10_gradio/gradio_fixture_smoke.json
+        run: python -m ontop_bank_poc.gradio_smoke --output outputs/notebook09_gradio/gradio_fixture_smoke.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notebook10-gradio-${{ matrix.os }}
-          path: iceberg_workshop/outputs/notebook10_gradio/
+          name: notebook09-gradio-${{ matrix.os }}
+          path: iceberg_workshop/outputs/notebook09_gradio/
           retention-days: 14
   notebook-offline:
     strategy:
@@ -63,12 +63,12 @@ jobs:
       - name: Install notebook-only dependencies
         run: python -m pip install -r ontop_bank_poc/requirements.txt
       - name: Execute every teaching cell in offline mode
-        run: python -m ontop_bank_poc.notebook_ci --output-dir outputs/notebook10_offline
+        run: python -m ontop_bank_poc.notebook_ci --output-dir outputs/notebook09_offline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notebook10-offline-${{ matrix.os }}
-          path: iceberg_workshop/outputs/notebook10_offline/
+          name: notebook09-offline-${{ matrix.os }}
+          path: iceberg_workshop/outputs/notebook09_offline/
           retention-days: 14
   virtual-graph-integration:
     name: virtual-graph-integration (${{ matrix.jdk_id }})
@@ -197,7 +197,7 @@ jobs:
           path: ${{ runner.temp }}/ontop-java25-host-libraries/
           if-no-files-found: error
           retention-days: 1
-      - name: Execute notebook 10, including SPARQL, SQL, inference and live change
+      - name: Execute notebook 09, including SPARQL, SQL, inference and live change
         run: >-
           python -m ontop_bank_poc.notebook_ci
           --live --no-build --gradio-smoke
@@ -269,11 +269,11 @@ jobs:
           --libraries "$env:RUNNER_TEMP/ontop-java25-host-libraries/lib"
           --adapter-report "$env:RUNNER_TEMP/ontop-java25-host-libraries/adapter_build.json"
           --jdbc-dir "$env:RUNNER_TEMP/ontop-java25-host-libraries/jdbc"
-          --output outputs/notebook10_java25/host_java25.json
+          --output outputs/notebook09_java25/host_java25.json
           --expected-major 25
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notebook10-java25-windows-host
-          path: iceberg_workshop/outputs/notebook10_java25/
+          name: notebook09-java25-windows-host
+          path: iceberg_workshop/outputs/notebook09_java25/
           retention-days: 14

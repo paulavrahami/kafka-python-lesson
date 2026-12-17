@@ -66,7 +66,7 @@ class NotebookLab:
         if not re.fullmatch(r"[a-z0-9_]{1,48}", chosen_id):
             raise ValueError("run_id must contain 1–48 lowercase letters, digits or underscores")
         self.output_dir = (Path(output_dir) if output_dir is not None
-                           else HERE.parent / "outputs" / ("notebook10_" + chosen_id)).resolve()
+                           else HERE.parent / "outputs" / ("notebook09_" + chosen_id)).resolve()
         self.report_path = self.output_dir / "report.json"
         if self.report_path.exists():
             raise FileExistsError("This output directory already contains a report. Use a fresh directory; keep the old evidence.")
@@ -83,7 +83,7 @@ class NotebookLab:
         self._case_records: list[dict] = []
         self._inference_result = self._change_result = self._runtime_result = None
         self._experiment.report.update(
-            notebook="10_ontop_doris_virtual_graph_HE.ipynb", mode=DORIS_TYPES_MODE,
+            notebook="09_ontop_doris_virtual_graph_HE.ipynb", mode=DORIS_TYPES_MODE,
             previous_verified_commit=VERIFIED_COMMIT, previous_verified_ci_run=VERIFIED_CI_RUN,
             verification_scope="Current execution only; previous CI success is not a result of this notebook run.",
         )

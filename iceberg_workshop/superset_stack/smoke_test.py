@@ -1,4 +1,4 @@
-"""Exercise the same sequence as notebook 09; only --live starts services."""
+"""Exercise the same sequence as notebook 10; only --live starts services."""
 import argparse
 import json
 from pathlib import Path

@@ -1,6 +1,6 @@
-## Teaching notebook 10
+## Teaching notebook 09
 
-[Hebrew notebook](../10_ontop_doris_virtual_graph_HE.ipynb) · [Windows setup and staged run](../ONTOP_DORIS_QUICKSTART_HE.md)
+[Hebrew notebook](../09_ontop_doris_virtual_graph_HE.ipynb) · [Windows setup and staged run](../ONTOP_DORIS_QUICKSTART_HE.md)
 
 The notebook exposes the verified metadata + Doris string-cast mode through `NotebookLab`. It keeps the endpoint open between cells and performs 10 baseline comparisons, 3 inference controls, and 1 live source change. Default execution is offline. The base lesson needs neither an LLM nor Gradio. An optional Hebrew Gradio section follows the queries and live source change, immediately before cleanup. The CLI experiment below retains the earlier compatibility baselines for diagnostics.
 
