@@ -74,3 +74,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 ## אימות החיבור של Superset
 
 [הבדיקה החיה של מחברת 9 עברה ב־12 בדצמבר 2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/48992297267): ארבעת התרשימים השמורים הושוו ל־Cube, ל־Doris ול־Python בשתי אצוות; התוצאה הסופית הייתה 5 אירועים ו־4 פניות ייחודיות. [דוח הראיות](validation/09_superset_cube_dashboard_HE.json) מפרט את השאילתות, התוצאות והיקף הבדיקה.
+
+## אימות מחברת 10
+
+[המחברת עצמה עברה הרצה מלאה ב־Jupyter ב־17.12.2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886): מצב לימוד ב־Windows וב־Linux, והרצה חיה מול Docker/Linux. בהרצה החיה עברו 10 השוואות SPARQL/SQL, 3 בקרות אונטולוגיה ושינוי מקור אחד, כולל ניקוי ממוקד. [סיכום הראיות והיקף האימות](validation/10_ontop_doris_virtual_graph_HE.json). הרצת Docker חיה ב־Windows לא נבדקה ב־CI זה.

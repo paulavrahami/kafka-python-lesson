@@ -115,6 +115,8 @@ BUILD_STACK = True
 
 המשתמש הטכני של Ontop מקבל `SELECT` על שש טבלאות המעבדה. **אין במסלול זה הרשאות של מנהלי סניפים**. מדיניות Cube במחברת 08 אינה נאכפת אוטומטית על חיבור אחר ל־Doris. `FILTER` שמוזן בידי המשתמש אינו מנגנון אבטחה.
 
+**אימות המחברת:** [ריצת Jupyter מ־17.12.2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886) עברה במצב לימוד ב־Windows וב־Linux, ובמצב חי על Docker/Linux. [סיכום התוצאות](validation/10_ontop_doris_virtual_graph_HE.json). ההרצה החיה ב־Windows אינה חלק מהבדיקה הזו.
+
 ## 7. ניקוי ואבחון
 
 תא הניקוי משתמש ב־`ontop_lab.cleanup()` ועוצר רק את הסביבה שהריצה הזו יצרה. הוא שומר את הראיות ואת ה־volumes; אין `docker system prune` ואין מחיקה כללית של סביבות אחרות.
