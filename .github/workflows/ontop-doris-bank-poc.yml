@@ -6,6 +6,7 @@ on:
     paths:
       - 'iceberg_workshop/ontop_bank_poc/**'
       - 'iceberg_workshop/10_ontop_doris_virtual_graph_HE.ipynb'
+      - 'iceberg_workshop/tests/test_ontop_*.py'
       - '.github/workflows/ontop-doris-bank-poc.yml'
   workflow_dispatch:
 
@@ -17,6 +18,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gradio-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install optional Gradio dependencies and test runner
+        run: python -m pip install -r ontop_bank_poc/chat_requirements.txt pytest==9.2.0
+      - name: Check query validation, evidence, errors and Gradio callbacks
+        run: python -m pytest tests/test_ontop_natural_language.py tests/test_ontop_gradio.py -q
+      - name: Exercise localhost Gradio HTTP with explicitly labelled source and model fixtures
+        run: python -m ontop_bank_poc.gradio_smoke --output outputs/notebook10_gradio/gradio_fixture_smoke.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook10-gradio-${{ matrix.os }}
+          path: iceberg_workshop/outputs/notebook10_gradio/
+          retention-days: 14
   notebook-offline:
     strategy:
       fail-fast: false
@@ -57,8 +85,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install notebook-only dependencies
-        run: python -m pip install -r ontop_bank_poc/requirements.txt
+      - name: Install notebook and optional Gradio dependencies
+        run: python -m pip install -r ontop_bank_poc/chat_requirements.txt
       - name: Download and verify pinned MySQL JDBC driver
         run: python -m ontop_bank_poc.download_jdbc "$RUNNER_TEMP/ontop-jdbc"
       - name: Prepare the disposable runner for Doris
@@ -84,7 +112,7 @@ jobs:
       - name: Execute notebook 10, including SPARQL, SQL, inference and live change
         run: >-
           python -m ontop_bank_poc.notebook_ci
-          --live --no-build
+          --live --no-build --gradio-smoke
           --jdbc-dir "$RUNNER_TEMP/ontop-jdbc"
           --output-dir outputs/ontop_bank_ci
           --run-id "ontop_ci_${{ github.run_id }}_${{ github.run_attempt }}"

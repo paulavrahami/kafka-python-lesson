@@ -6,7 +6,7 @@
 
 **חדש — מחברות 07–08:** [מגשי נתונים בנקאיים ללא סינון לפי משתמש](07_cube_bank_data_products_HE.ipynb), ולאחריה [מנהלי סניפים והרשאות גם דרך MCP וצ׳אט](08_cube_branch_permissions_HE.ipynb). שתי מחברות עצמאיות עם לקוחות, פיקדונות, הלוואות, שירות, נציגים ומנהלים; Gradio בעברית, OpenAI מ־`.env`, ומגשים הנאכפים ב־Cube. [התקנה, עדכון מ־Git והרצה](BANK_DATA_PRODUCTS_QUICKSTART_HE.md).
 
-**חדש — מחברת 10 (בענף `codex/ontop-doris-bank-poc`):** [גרף ידע וירטואלי עם Ontop מעל Doris ו־Iceberg](10_ontop_doris_virtual_graph_HE.ipynb). סמנטיקה ואונטולוגיה מאפס, RDF, מיפויים, SPARQL ו־SQL שנוצר, הסקה ושינוי חי של פיקדון. ברירת המחדל היא מצב לימוד; ההרצה החיה מבודדת ואינה דורשת Cube או LLM. [התקנה והרצה ב־Windows](ONTOP_DORIS_QUICKSTART_HE.md).
+**חדש — מחברת 10 (בענף `codex/ontop-doris-bank-poc`):** [גרף ידע וירטואלי עם Ontop מעל Doris ו־Iceberg](10_ontop_doris_virtual_graph_HE.ipynb). סמנטיקה ואונטולוגיה מאפס, RDF, מיפויים, SPARQL ו־SQL שנוצר, הסקה ושינוי חי של פיקדון. ברירת המחדל היא מצב לימוד ללא Docker או רשת; המסלול הבסיסי אינו דורש Cube, LLM או Gradio. **הרחבת Gradio אופציונלית** מוסיפה שאלות בעברית דרך OpenAI מעל אותו Ontop חי, עם קטלוג האונטולוגיה, SPARQL, שורות התוצאה ו־SQL לפי בחירה. [התקנה, `.env`, שלושת דגלי ההפעלה וניקוי ב־Windows](ONTOP_DORIS_QUICKSTART_HE.md).
 
 **מטלה 3 — ליגת השירות בבנק:** [דרישות מלאות, ניקוד, הרשאות, בדיקות והגשה ב־Git](ASSIGNMENT_03_BANK_SERVICE_LEAGUE_HE.md). המטלה מחייבת את כל הארכיטקטורה: Kafka, Flink, Iceberg/MinIO, Polaris/PostgreSQL, Doris, Cube, Superset, MCP ו־Gradio/OpenAI. [20 מקרי התחרות המשותפים](assignment_03_bank_service_cases.json). כל מחברות הסדנה כוללות כעת איור ארכיטקטורה רלוונטי; הקוד במחברות הקיימות נשמר.
 
@@ -49,7 +49,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [07 — מגשי נתונים בנקאיים](07_cube_bank_data_products_HE.ipynb) | שני לקוחות בשני סניפים; שירות עם לקוח ונציג; קטלוג, MCP וצ׳אט ללא סינון עסקי לפי משתמש | שני פרויקטי Docker ייחודיים לריצה, נתוני Iceberg סינתטיים ו־Cube; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
 | [08 — הרשאות מנהלי סניפים](08_cube_branch_permissions_HE.ipynb) | אותן שאלות תחת שני מנהלים; JWT מאומת, מדיניות Cube ובדיקת בקשה לסניף אחר; תרשים השוואת יתרות למפעיל המחברת באמצעות שתי זהויות נפרדות | עצמאית ממחברת 07; התחברות Gradio נפרדת לכל מנהל; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
 | [09 — Superset מעל Cube](09_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
-| [10 — Ontop וגרף ידע וירטואלי](10_ontop_doris_virtual_graph_HE.ipynb) | אונטולוגיה, RDF, מיפויים, SPARQL מעל Doris, הסקה ועדכון מקור; 10+3+1 בדיקות | Docker Linux amd64 ו־JDK 21; [מדריך הפעלה](ONTOP_DORIS_QUICKSTART_HE.md) |
+| [10 — Ontop וגרף ידע וירטואלי](10_ontop_doris_virtual_graph_HE.ipynb) | אונטולוגיה, RDF, מיפויים, SPARQL מעל Doris, הסקה ועדכון מקור; 10+3+1 בדיקות; צ׳אט Gradio אופציונלי בעברית | ברירת מחדל ללא שירותים; לחי Docker Linux amd64 ו־JDK 21; לצ׳אט תלויות נפרדות ו־OpenAI; [מדריך הפעלה](ONTOP_DORIS_QUICKSTART_HE.md) |
 
 ## מה אומת במחברות 1–4
 
@@ -77,4 +77,6 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 ## אימות מחברת 10
 
-[המחברת עצמה עברה הרצה מלאה ב־Jupyter ב־17.12.2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886): מצב לימוד ב־Windows וב־Linux, והרצה חיה מול Docker/Linux. בהרצה החיה עברו 10 השוואות SPARQL/SQL, 3 בקרות אונטולוגיה ושינוי מקור אחד, כולל ניקוי ממוקד. [סיכום הראיות והיקף האימות](validation/10_ontop_doris_virtual_graph_HE.json). הרצת Docker חיה ב־Windows לא נבדקה ב־CI זה.
+[המסלול הבסיסי עבר הרצה מלאה ב־Jupyter ב־17.12.2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886), לפני הוספת הרחבת הצ׳אט: מצב לימוד ב־Windows וב־Linux, והרצה חיה מול Docker/Linux. בהרצה החיה עברו 10 השוואות SPARQL/SQL, 3 בקרות אונטולוגיה ושינוי מקור אחד, כולל ניקוי ממוקד. [סיכום הראיות והיקף האימות](validation/10_ontop_doris_virtual_graph_HE.json). הרצת Docker חיה ב־Windows לא נבדקה ב־CI זה.
+
+הרחבת השפה הטבעית מותקנת בנפרד באמצעות `ontop_bank_poc/chat_requirements.txt` ומופעלת רק עם `RUN_LIVE_ONTOP=True`, `ENABLE_NATURAL_LANGUAGE=True` ו־`LAUNCH_GRADIO=True`. המפתח נטען מקומית לפי סדר הקדימויות: משתני תהליך, `iceberg_workshop/.env`, ואז `.env` שבשורש המאגר; הפלט מציג רק מידע בטוח על ההגדרות. ללא מפתח אפשר לעיין בקטלוג שבממשק, אך אין קריאות למודל. הצגת SQL כבויה כברירת מחדל; מסמנים בממשק את אפשרות הצגת SQL כדי לבקש מ־Ontop תרגום אמיתי באמצעות קריאת reformulate נוספת. כשהממשק פעיל, מסיימים עם `CLEANUP_NOW=True` בתא הניקוי. בדיקות OpenAI מדומות ובדיקות Ontop חיות הן ראיות נפרדות; אין לייחס להן קריאה אמיתית למודל. זהו ניסוי localhost, והרשאות Cube ממחברת 08 אינן נאכפות במסלול Ontop.

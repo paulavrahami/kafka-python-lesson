@@ -1,8 +1,9 @@
 """Execute the actual teaching notebook and retain its outputs and live evidence.
 
-The only injected cell sets the documented parameters. The teaching cells run
-unchanged, in order, in the current interpreter's Jupyter kernel. A finally
-cell cleans up an interrupted lab before the kernel is shut down.
+The teaching cells run unchanged, in order, in this interpreter's Jupyter kernel.
+An injected cell sets documented parameters. An optional Gradio smoke cell uses
+real localhost HTTP and Ontop with an explicitly mocked model transport. A
+finally cell cleans up an interrupted lab before the kernel is shut down.
 """
 from __future__ import annotations
 
@@ -37,6 +38,8 @@ def execute(args):
         "BUILD_RUNTIME": not args.no_build,
         "BUILD_STACK": not args.no_build,
         "RUN_ID": args.run_id,
+        "ENABLE_NATURAL_LANGUAGE": False,
+        "LAUNCH_GRADIO": False,
     }
     injection = "# CI overrides: the teaching cells below remain unchanged.\n"
     injection += "\n".join(f"{key} = {value!r}" for key, value in params.items())
@@ -48,6 +51,19 @@ def execute(args):
     injection += f"assert Path(_ci_sys.prefix).resolve() == Path({sys.prefix!r}).resolve()\n"
     notebook.cells.insert(tagged[0] + 1, nbformat.v4.new_code_cell(
         injection, metadata={"tags": ["injected-parameters"]}))
+    if args.gradio_smoke:
+        if not args.live:
+            raise ValueError("--gradio-smoke requires --live; the separate smoke CLI labels source fixtures explicitly")
+        cleanup_indices = [i for i, cell in enumerate(notebook.cells)
+                           if "ontop-cleanup" in cell.metadata.get("tags", [])]
+        if len(cleanup_indices) != 1:
+            raise ValueError("Expected exactly one tagged teaching cleanup cell")
+        notebook.cells.insert(cleanup_indices[0], nbformat.v4.new_code_cell(
+            "# CI: real Gradio HTTP and Ontop; explicitly mocked OpenAI transport.\n"
+            "from ontop_bank_poc.gradio_smoke import run_smoke\n"
+            "GRADIO_SMOKE = run_smoke(ontop_lab, output_path=OUTPUT_DIR / 'gradio_smoke.json', live_source=True)\n",
+            metadata={"tags": ["ci-gradio-http-smoke"]},
+        ))
     manager = KernelManager(kernel_name="python3")
     manager.kernel_spec.argv = [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
     client = NotebookClient(notebook, km=manager, timeout=3000,
@@ -69,6 +85,9 @@ def execute(args):
             finally:
                 cleanup_cell = nbformat.v4.new_code_cell(
                     "# CI finalizer: also runs when an earlier teaching cell failed.\n"
+                    "if globals().get('ontop_chat_ui') is not None:\n"
+                    "    from ontop_bank_poc.chat_ui import close_chat_interface\n"
+                    "    close_chat_interface(ontop_chat_ui)\n"
                     "if 'ontop_lab' in globals() and not ontop_lab.closed:\n"
                     "    print(ontop_lab.cleanup())\n",
                     metadata={"tags": ["ci-cleanup"]},
@@ -97,6 +116,8 @@ def execute(args):
         "python": sys.version, "report_status": report["status"],
         "live_verified": args.live, "cleanup": report["cleanup"]["status"],
         "code_cells_executed": client.code_cells_executed,
+        "gradio_http_checked": args.gradio_smoke,
+        "openai_api_exercised": False,
     }
     (output / "notebook_execution.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
@@ -106,6 +127,8 @@ def execute(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--gradio-smoke", action="store_true",
+                        help="Before cleanup, test Gradio HTTP with real Ontop and explicitly mocked OpenAI responses")
     parser.add_argument("--no-build", action="store_true", help="Use already verified JDBC/adapter artifacts and prebuilt source images")
     parser.add_argument("--jdbc-dir", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)

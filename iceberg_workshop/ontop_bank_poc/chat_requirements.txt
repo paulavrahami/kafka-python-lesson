@@ -1,0 +1,6 @@
+# Optional notebook 10 natural-language interface. Install in its selected kernel.
+-r requirements.txt
+httpx[socks]==0.28.1
+gradio==6.33.0
+python-dotenv==1.2.4
+rdflib==7.6.0
