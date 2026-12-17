@@ -5,6 +5,7 @@ import html
 import json
 import os
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import gradio as gr
@@ -316,12 +317,17 @@ class OntopGradioTests(unittest.TestCase):
         with patch.dict(os.environ, environment, clear=True), patch.object(gr.Blocks, "launch") as launch, \
                 patch.object(gr.Blocks, "queue", autospec=True, wraps=gr.Blocks.queue) as queue, \
                 patch.object(chat_ui, "ask_ontop_sync") as backend:
+            # Windows folds environment-variable names to uppercase. Capture
+            # the effective values after patching, before the launcher merges
+            # them, instead of assuming both differently cased keys survive.
+            existing_hosts = {host for name in ("NO_PROXY", "no_proxy")
+                              for host in os.environ.get(name, "").split(",") if host}
             demo = chat_ui.launch_chat_interface(lab=self.lab, api_key=self.key, model="fixture-model",
                                                  previous=previous, inline=False)
             self.apps.append(demo)
             self.assertEqual(os.environ["HTTP_PROXY"], "http://proxy.invalid")
             for name in ("NO_PROXY", "no_proxy"):
-                for host in ("existing.example", "other.example", "localhost", "127.0.0.1", "::1"):
+                for host in existing_hosts | {"localhost", "127.0.0.1", "::1"}:
                     self.assertIn(host, os.environ[name].split(","))
         backend.assert_not_called()
         kwargs = launch.call_args.kwargs
@@ -333,7 +339,7 @@ class OntopGradioTests(unittest.TestCase):
         self.assertFalse(kwargs["inbrowser"])
         self.assertFalse(kwargs["inline"])
         self.assertTrue(kwargs["prevent_thread_lock"])
-        self.assertIn("repo", kwargs["blocked_paths"][0])
+        self.assertEqual(kwargs["blocked_paths"], [str(Path(__file__).resolve().parents[2])])
         self.assertEqual(queue.call_args.kwargs, {"default_concurrency_limit": 1, "max_size": 8, "api_open": False})
         self.assertEqual(previous.ontop_callbacks["ask"]("שאלה")["status"], "UI_CLOSED")
 
