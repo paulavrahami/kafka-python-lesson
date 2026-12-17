@@ -36,7 +36,7 @@ jobs:
       - name: Install optional Gradio dependencies and test runner
         run: python -m pip install -r ontop_bank_poc/chat_requirements.txt pytest==9.2.0
       - name: Check query validation, evidence, errors and Gradio callbacks
-        run: python -m pytest tests/test_ontop_natural_language.py tests/test_ontop_gradio.py tests/test_ontop_java_runtime.py -q
+        run: python -m pytest tests/test_ontop_natural_language.py tests/test_ontop_gradio.py tests/test_ontop_java_runtime.py tests/test_ontop_runtime.py -q
       - name: Exercise localhost Gradio HTTP with explicitly labelled source and model fixtures
         run: python -m ontop_bank_poc.gradio_smoke --output outputs/notebook09_gradio/gradio_fixture_smoke.json
       - uses: actions/upload-artifact@v4

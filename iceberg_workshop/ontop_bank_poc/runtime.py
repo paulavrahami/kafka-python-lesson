@@ -110,7 +110,10 @@ class OntopEndpoint:
         result = self._docker(["inspect", "--format", fmt, self.name], check=False)
         if result.returncode:
             detail = result.stderr or result.stdout
-            if "No such object" in detail or "No such container" in detail:
+            # Docker CLI versions differ in capitalization (including
+            # "error: no such object"). Absence is expected before create.
+            normalized_detail = detail.casefold()
+            if "no such object" in normalized_detail or "no such container" in normalized_detail:
                 return None
             raise OntopRuntimeError(self._safe(f"Could not inspect {self.name}: {detail[-2000:]}"))
         try:
