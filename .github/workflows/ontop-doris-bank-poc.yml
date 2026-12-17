@@ -1,10 +1,11 @@
-name: Ontop virtual graph over Doris and bank Iceberg tables
+name: Notebook 10 - Ontop virtual graph over Doris and Iceberg
 
 on:
   push:
     branches: ['codex/ontop-doris-bank-poc']
     paths:
       - 'iceberg_workshop/ontop_bank_poc/**'
+      - 'iceberg_workshop/10_ontop_doris_virtual_graph_HE.ipynb'
       - '.github/workflows/ontop-doris-bank-poc.yml'
   workflow_dispatch:
 
@@ -16,6 +17,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  notebook-offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: iceberg_workshop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install notebook-only dependencies
+        run: python -m pip install -r ontop_bank_poc/requirements.txt
+      - name: Execute every teaching cell in offline mode
+        run: python -m ontop_bank_poc.notebook_ci --output-dir outputs/notebook10_offline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook10-offline-${{ matrix.os }}
+          path: iceberg_workshop/outputs/notebook10_offline/
+          retention-days: 14
   virtual-graph-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -31,8 +57,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install the existing bank lab dependencies
-        run: python -m pip install -r cube_bank_lab/requirements.txt
+      - name: Install notebook-only dependencies
+        run: python -m pip install -r ontop_bank_poc/requirements.txt
       - name: Download and verify pinned MySQL JDBC driver
         run: python -m ontop_bank_poc.download_jdbc "$RUNNER_TEMP/ontop-jdbc"
       - name: Prepare the disposable runner for Doris
@@ -55,9 +81,9 @@ jobs:
         run: docker pull ontop/ontop:5.5.0
       - name: Build the narrow Doris string-cast compatibility adapter
         run: python -m ontop_bank_poc.build_adapter "$RUNNER_TEMP/ontop-jdbc"
-      - name: Run SPARQL versus SQL, inference and live-source-change checks
+      - name: Execute notebook 10, including SPARQL, SQL, inference and live change
         run: >-
-          python -m ontop_bank_poc.run
+          python -m ontop_bank_poc.notebook_ci
           --live --no-build
           --jdbc-dir "$RUNNER_TEMP/ontop-jdbc"
           --output-dir outputs/ontop_bank_ci

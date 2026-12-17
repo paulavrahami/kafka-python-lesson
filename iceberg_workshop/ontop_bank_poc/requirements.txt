@@ -1,0 +1,3 @@
+# Notebook 10 uses standard-library lab helpers and Jupyter only.
+# It does not require Cube, MCP, Gradio, an LLM, or an API key.
+-r ../polaris_stack/requirements.txt

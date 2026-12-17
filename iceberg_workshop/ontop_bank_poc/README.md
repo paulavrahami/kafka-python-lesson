@@ -1,3 +1,9 @@
+## Teaching notebook 10
+
+[Hebrew notebook](../10_ontop_doris_virtual_graph_HE.ipynb) · [Windows setup and staged run](../ONTOP_DORIS_QUICKSTART_HE.md)
+
+The notebook exposes the verified metadata + Doris string-cast mode through `NotebookLab`. It keeps the endpoint open between cells and performs 10 baseline comparisons, 3 inference controls, and 1 live source change. Default execution is offline. The CLI experiment below retains the earlier compatibility baselines for diagnostics.
+
 # Ontop virtual graph over the bank's Doris / Iceberg tables
 
 This isolated experiment tests the original synthetic bank fixtures used by
