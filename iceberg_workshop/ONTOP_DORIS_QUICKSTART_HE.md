@@ -200,6 +200,16 @@ LAUNCH_GRADIO = True
 
 **אימות המסלול הבסיסי:** [ריצת Jupyter מ־17.12.2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886) עברה במצב לימוד ב־Windows וב־Linux, ובמצב חי על Docker/Linux, לפני הוספת הרחבת הצ׳אט. [סיכום התוצאות ההיסטורי — לפני שינוי המספר מ־10 ל־09](validation/10_ontop_doris_virtual_graph_HE.json). ההרצה החיה ב־Windows אינה חלק מהבדיקה הזו. בדיקות הרחבת השפה הטבעית מפרידות בין קריאות OpenAI מדומות לבין שאילתות Ontop חיות; הצלחתן אינה ראיה לכך שנבדק מפתח אישי או שנעשתה קריאה אמיתית למודל OpenAI.
 
+### אימות Java 25 והמספור החדש — 17.12.2026
+
+[הרצת הגרסה הנוכחית](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50024089029) עברה עם שם המחברת החדש **09**. נבדקה **Oracle JDK 25.0.1+8-LTS-27**, כפי שמופיעה בהודעת השגיאה המקורית, ונשמרה גם התאימות ל־JDK 21. בדיקת הקדם דורשת ש־`java` ו־`javac` יהיו מאותה גרסה ראשית — 21 או 25.
+
+- **Linux/Docker:** שתי גרסאות ה־JDK עברו הרצת Jupyter חיה, עם 10 השוואות SPARQL/SQL, שלוש בקרות הסקה, שינוי מקור אחד וייצוא JDBC של שש טבלאות. שלוש בדיקות Gradio דרך HTTP קראו Ontop אמיתי; תשובות המתכנן והמסכם של OpenAI היו מדומות.
+- **Windows:** [בדיקת Oracle 25.0.1](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50024089029/job/154209750756) עברה אימות קובצי המקור והספריות, קומפילציה אמיתית, בדיקת Guice והפעלת source launcher עד לבדיקת הארגומנטים הצפויה. זו בדיקת רכיבי Java במארח; היא אינה הרצה חיה של Docker או חיבור למסד נתונים ב־Windows. בנפרד עברה המחברת ב־Jupyter במצב לימוד ב־Windows וב־Linux.
+- **מחברת 10 — Superset:** [בדיקת המסלול לאחר שינוי המספר](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50024089022) אימתה ארבעה תרשימים שמורים בשתי אצוות נתונים דרך Superset, Cube ו־Doris, כולל עדכון התוצאות לאחר הוספת נתונים.
+
+המתאם ממשיך להיבנות עם `--release 11`, ושירות `ontop/ontop:5.5.0` ממשיך להשתמש ב־Java 11 שבתמונת הקונטיינר. לא בוצעה קריאה אמיתית ל־OpenAI. [סיכום הבדיקות ב־JSON](validation/09_ontop_java25.json).
+
 ## 8. ניקוי ואבחון
 
 תא הניקוי משתמש ב־`ontop_lab.cleanup()` ועוצר רק את הסביבה שהריצה הזו יצרה. אם Gradio עדיין פעיל, הגדירו בתא `CLEANUP_NOW=True`; הממשק ייסגר לפני ניקוי המעבדה. ללא ממשק פעיל, גם ברירות המחדל של Run All מנקות כרגיל. הניקוי שומר את הראיות ואת ה־volumes; אין `docker system prune` ואין מחיקה כללית של סביבות אחרות.
