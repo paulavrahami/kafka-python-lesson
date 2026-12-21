@@ -2,11 +2,26 @@ name: Notebook 09 - Ontop virtual graph over Doris and Iceberg
 
 on:
   push:
-    branches: ['codex/ontop-doris-bank-poc']
+    branches: ['codex/ontop-doris-bank-poc', 'main']
     paths:
       - 'iceberg_workshop/ontop_bank_poc/**'
+      - 'iceberg_workshop/cube_bank_lab/**'
+      - 'iceberg_workshop/cube_stack/**'
+      - 'iceberg_workshop/polaris_stack/**'
       - 'iceberg_workshop/09_ontop_doris_virtual_graph_HE.ipynb'
       - 'iceberg_workshop/tests/test_ontop_*.py'
+      - 'iceberg_workshop/INSTALL_NOTEBOOKS_09_10_HE.md'
+      - '.github/workflows/ontop-doris-bank-poc.yml'
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'iceberg_workshop/ontop_bank_poc/**'
+      - 'iceberg_workshop/cube_bank_lab/**'
+      - 'iceberg_workshop/cube_stack/**'
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/09_ontop_doris_virtual_graph_HE.ipynb'
+      - 'iceberg_workshop/tests/test_ontop_*.py'
+      - 'iceberg_workshop/INSTALL_NOTEBOOKS_09_10_HE.md'
       - '.github/workflows/ontop-doris-bank-poc.yml'
   workflow_dispatch:
 

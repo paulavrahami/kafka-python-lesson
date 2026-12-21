@@ -12,12 +12,13 @@
 
 ## 1. עדכון הפרויקט והתקנת Python
 
-המחברת וקוד העזר זמינים בענף `codex/ontop-doris-bank-poc`. ב־PowerShell, מתיקיית המאגר הקיימת:
+לאחר שילוב העדכון, המחברת וקוד העזר זמינים בענף `main`. להוראות התקנה משותפות למחברות 09 ו־10 ראו [מדריך ההתקנה ל־Windows](INSTALL_NOTEBOOKS_09_10_HE.md). ב־PowerShell, מתיקיית המאגר הקיימת:
 
 ```powershell
 cd C:\Users\paula\projects\kafka-python-lesson
+git status
 git fetch origin
-git switch codex/ontop-doris-bank-poc
+git switch main
 git pull --ff-only
 cd iceberg_workshop
 uv pip install --python .venv\Scripts\python.exe -r ontop_bank_poc\requirements.txt
@@ -60,7 +61,7 @@ javac -version
 
 ה־JDK במחשב משמש לבניית מתאם Doris ולהפעלת כלי ייצוא המטא־דאטה דרך JDBC. שירות Ontop ממשיך לרוץ בתוך `ontop/ontop:5.5.0`, עם ה־JVM הכלולה בתמונה. לכן שינוי גרסת Java במחשב אינו מחליף את Java שבקונטיינר.
 
-**אם מותקנת אצלכם Java 25 והופיעה הודעת `Use JDK 21`:** עדכנו את הענף לפי סעיף 1, כולל `ontop_bank_poc/notebook.py`, ואז הפעילו Restart Kernel והריצו שוב מלמעלה. הורדת `ipynb` לבדה אינה מעדכנת את בדיקת הקדם. אם הוספתם תא שבוחר במפורש JDK 21 דרך `PATH`/`JAVA_HOME`, הסירו או השביתו אותו כדי להריץ עם 25. כשל בבדיקת הדרישות עצמה מתרחש לפני הכנת נתונים; אם כבר התחילה הכנה חיה בשלב מאוחר יותר, השתמשו תחילה בניקוי של הריצה הקיימת.
+**אם מותקנת אצלכם Java 25 והופיעה הודעת `Use JDK 21`:** עדכנו את `main` לפי סעיף 1, כולל `ontop_bank_poc/notebook.py`, ואז הפעילו Restart Kernel והריצו שוב מלמעלה. הורדת `ipynb` לבדה אינה מעדכנת את בדיקת הקדם. אם הוספתם תא שבוחר במפורש JDK 21 דרך `PATH`/`JAVA_HOME`, הסירו או השביתו אותו כדי להריץ עם 25. כשל בבדיקת הדרישות עצמה מתרחש לפני הכנת נתונים; אם כבר התחילה הכנה חיה בשלב מאוחר יותר, השתמשו תחילה בניקוי של הריצה הקיימת.
 
 אפשר לבדוק מתוך ה־kernel איזה Java הוא רואה:
 
@@ -223,7 +224,7 @@ LAUNCH_GRADIO = True
 | `docker info` נתקע או מחזיר HTTP 500 | הפעילו מחדש Docker Desktop והמתינו ל־Engine תקין לפני הכנת נתונים |
 | `Could not inspect ...: error: no such object` בעת `start()` | עדכנו גם את `ontop_bank_poc/runtime.py`: בדיקת השם הפנוי מכירה כעת את הודעת Docker בלי תלות באותיות גדולות/קטנות. נקו את הריצה הקיימת, משכו את העדכון, הפעילו Restart Kernel והריצו מחדש מלמעלה; אין לאפס דגלי מצב. |
 | `java` קיים אך `javac` חסר | הותקן JRE במקום JDK, או ש־PATH אינו מעודכן |
-| `Use JDK 21` כאשר מותקנת 25 | עדכנו גם את קוד העזר מהענף ובצעו Restart Kernel |
+| `Use JDK 21` כאשר מותקנת 25 | עדכנו גם את קוד העזר מ־`main` ובצעו Restart Kernel |
 | `java` ו־`javac` מציגים גרסאות ראשיות שונות | תקנו את סדר PATH כך ששניהם יהיו מאותו JDK 21 או 25 |
 | `PREREQUISITES_FAILED` | קראו את רשימת השגיאות; אין לעקוף אותה באמצעות שינוי דגלי מצב |
 | קובצי JAR/manifest חסרים או אינם תואמים | הריצו התקנת runtime עם `BUILD_RUNTIME=True` |

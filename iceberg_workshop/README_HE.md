@@ -170,7 +170,7 @@ Cube רץ בפרויקט נפרד ומתחבר ל־Doris באמצעות MySQL dr
 
 ## מחברת 09 — Ontop, אונטולוגיה ושאלות בעברית
 
-המחברת זמינה בענף `codex/ontop-doris-bank-poc` ומקימה סביבת בנק עצמאית. המסלול הבסיסי מלמד RDF, מיפוי ואונטולוגיה, משווה שאילתות SPARQL ל־SQL ולערכי ייחוס, ומוכיח שינוי חי ללא העתקת הנתונים למאגר RDF. אין צורך ב־Cube, ב־LLM או במפתח API למסלול זה. ברירות המחדל `RUN_LIVE_ONTOP=False`, `ENABLE_NATURAL_LANGUAGE=False` ו־`LAUNCH_GRADIO=False` משאירות Docker, רשת וטעינת הגדרות OpenAI כבויים.
+המחברת זמינה בענף `main` ומקימה סביבת בנק עצמאית. להתקנה משותפת של מחברות 09–10 ב־Windows, ראו [מדריך ההתקנה וההרצה](INSTALL_NOTEBOOKS_09_10_HE.md). המסלול הבסיסי מלמד RDF, מיפוי ואונטולוגיה, משווה שאילתות SPARQL ל־SQL ולערכי ייחוס, ומוכיח שינוי חי ללא העתקת הנתונים למאגר RDF. אין צורך ב־Cube, ב־LLM או במפתח API למסלול זה. ברירות המחדל `RUN_LIVE_ONTOP=False`, `ENABLE_NATURAL_LANGUAGE=False` ו־`LAUNCH_GRADIO=False` משאירות Docker, רשת וטעינת הגדרות OpenAI כבויים.
 
 לאחר השאילתות והשינוי החי, ולפני הניקוי, אפשר לפתוח **ממשק Gradio בעברית**. מתקינים בנפרד `ontop_bank_poc/chat_requirements.txt` באותו kernel ומתחילים ריצה חדשה עם שלושת הדגלים ב־`True`. המפתח נקרא באמצעות `cube_stack.settings.load_openai_settings(WORKSHOP_DIR)` לפי קדימות של משתני תהליך, `iceberg_workshop/.env`, ואז `.env` שבשורש המאגר. מציגים רק `public_context()`; מפתח אינו נכתב למחברת. בלי מפתח הממשק מציג הודעה ומאפשר לעיין באונטולוגיה ובמיפוי.
 

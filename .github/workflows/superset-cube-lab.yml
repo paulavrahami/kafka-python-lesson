@@ -8,6 +8,17 @@ on:
       - 'iceberg_workshop/polaris_stack/**'
       - 'iceberg_workshop/10_superset_cube_dashboard_HE.ipynb'
       - 'iceberg_workshop/tests/test_superset_lab.py'
+      - 'iceberg_workshop/INSTALL_NOTEBOOKS_09_10_HE.md'
+      - '.github/workflows/superset-cube-lab.yml'
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'iceberg_workshop/superset_stack/**'
+      - 'iceberg_workshop/cube_stack/**'
+      - 'iceberg_workshop/polaris_stack/**'
+      - 'iceberg_workshop/10_superset_cube_dashboard_HE.ipynb'
+      - 'iceberg_workshop/tests/test_superset_lab.py'
+      - 'iceberg_workshop/INSTALL_NOTEBOOKS_09_10_HE.md'
       - '.github/workflows/superset-cube-lab.yml'
   workflow_dispatch:
 
