@@ -156,7 +156,7 @@ uv run --locked python scripts/kafka_docker.py stop
 
 <div dir="rtl" lang="he" align="right">
 <h2 dir="rtl" align="right">המשך הקורס — Apache Iceberg ופורמטי קבצים</h2>
-<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת תשע מחברות עיקריות וגרסאות נוספות, עם הסברים, קוד ותרגילים: Polaris וקטלוג משותף ל־Flink ול־Doris, שכבה סמנטית עם Cube, מגשי נתונים בנקאיים, הרשאות מנהלי סניפים ודשבורד Superset.</p>
+<p dir="rtl" align="right">ב־<a href="iceberg_workshop/README.md"><strong>סדנת Iceberg בעברית</strong></a> ממשיכים מפורמטי הקבצים לעבודה עם טבלאות, Kafka ו־Flink. הסדנה כוללת עשר מחברות עיקריות וגרסאות נוספות, עם הסברים, קוד ותרגילים: Polaris וקטלוג משותף ל־Flink ול־Doris, שכבה סמנטית עם Cube, מגשי נתונים בנקאיים, הרשאות מנהלי סניפים, גרף ידע וירטואלי עם Ontop ודשבורד Superset.</p>
 <ul dir="rtl">
 <li><a href="iceberg_workshop/01_file_formats_HE.ipynb">1. פורמטי קבצים: CSV, JSON, JSONL, Avro, Parquet ו־ORC</a></li>
 <li><a href="iceberg_workshop/02_local_kafka_flink_iceberg_HE.ipynb">2. Kafka ו־Flink אל Iceberg בסביבת Docker מקומית</a></li>
@@ -166,7 +166,8 @@ uv run --locked python scripts/kafka_docker.py stop
 <li><a href="iceberg_workshop/06_cube_doris_semantic_layer_HE.ipynb">6. Cube מעל Doris — מדדים ומונחים ארגוניים בעברית</a></li>
 <li><a href="iceberg_workshop/07_cube_bank_data_products_HE.ipynb">7. מגשי נתונים בנקאיים — לקוחות, פיקדונות, הלוואות ושירות</a></li>
 <li><a href="iceberg_workshop/08_cube_branch_permissions_HE.ipynb">8. הרשאות מנהלי סניפים — זהות מאומתת וסינון שורות ב־Cube</a></li>
-<li><a href="iceberg_workshop/09_superset_cube_dashboard_HE.ipynb">9. Superset מעל Cube — דשבורד ובדיקת מדדים מקצה לקצה</a></li>
+<li><a href="iceberg_workshop/09_ontop_doris_virtual_graph_HE.ipynb">9. Ontop — אונטולוגיה, גרף וירטואלי ושאלות בעברית מעל Doris</a></li>
+<li><a href="iceberg_workshop/10_superset_cube_dashboard_HE.ipynb">10. Superset מעל Cube — דשבורד ובדיקת מדדים מקצה לקצה</a></li>
 </ul>
 <p dir="rtl" align="right">פתחו את <code dir="ltr">iceberg_workshop</code> כפרויקט ב־Cursor והכינו בתוכה סביבת Python 3.13.12 לפי <a href="iceberg_workshop/README_HE.md">המדריך המלא</a>. מחברות 1 ו־4 פועלות מקומית; הפעלת המסלולים החיים במחברות 2 ו־3 דורשת Docker או חשבון Confluent בהתאם להנחיות. בחבילה נבדקו הפעולות המקומיות; הרצת Docker מקצה לקצה והרצת Confluent Cloud לא בוצעו בעת הכנת סדנת Iceberg.</p>
 </div>
@@ -190,7 +191,12 @@ uv run --locked python scripts/kafka_docker.py stop
 </div>
 
 <div dir="rtl" lang="he" align="right">
+<h2 dir="rtl" align="right">מחברת 09 — Ontop ואונטולוגיה מעל Doris</h2>
+<p dir="rtl" align="right"><a href="iceberg_workshop/09_ontop_doris_virtual_graph_HE.ipynb"><strong>מחברת 09: גרף ידע וירטואלי</strong></a> מציגה את נתוני הבנק כישויות וקשרים, מלמדת SPARQL והסקה, ומשווה את התוצאות ל־SQL מעל אותן טבלאות Iceberg. הרחבת Gradio אופציונלית מוסיפה שאלות בעברית. המסלול הבסיסי עצמאי מ־Cube ומ־OpenAI; ברירת המחדל אינה מפעילה שירותים. <a href="iceberg_workshop/ONTOP_DORIS_QUICKSTART_HE.md">התקנה והרצה, כולל Java 21 או 25</a>.</p>
+</div>
+
+<div dir="rtl" lang="he" align="right">
 <h2 dir="rtl" align="right">חדש — Superset מעל המדדים של Cube</h2>
-<p dir="rtl" align="right"><a href="iceberg_workshop/09_superset_cube_dashboard_HE.ipynb"><strong>מחברת 9: דשבורד Superset</strong></a> יוצרת חיבור ל־SQL API של Cube, Dataset, מדדים ותרשימים. נתוני התרשימים נבדקים מול Cube, Doris ו־Python בשתי אצוות, כולל ספירה ייחודית שאינה מתחברת בין קבוצות חופפות. הדשבורד נשאר פעיל לעיון עד להפעלת תא הניקוי.</p>
+<p dir="rtl" align="right"><a href="iceberg_workshop/10_superset_cube_dashboard_HE.ipynb"><strong>מחברת 10: דשבורד Superset</strong></a> יוצרת חיבור ל־SQL API של Cube, Dataset, מדדים ותרשימים. נתוני התרשימים נבדקים מול Cube, Doris ו־Python בשתי אצוות, כולל ספירה ייחודית שאינה מתחברת בין קבוצות חופפות. הדשבורד נשאר פעיל לעיון עד להפעלת תא הניקוי.</p>
 <p dir="rtl" align="right"><a href="iceberg_workshop/SUPERSET_CUBE_QUICKSTART_HE.md">מדריך ההפעלה ב־Windows, UV ו־Cursor</a>. אין צורך בחשבון ענן או בהרצה מוקדמת של מחברת 6.</p>
 </div>

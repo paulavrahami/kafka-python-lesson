@@ -1,0 +1,45 @@
+@prefix bank: <https://example.org/bank/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://example.org/bank/ontology> a owl:Ontology ;
+    rdfs:label "Bank virtual-graph proof of concept" ;
+    rdfs:comment "RDFS subclass axioms within OWL 2 QL. The OBDA mapping asserts only the specific classes. There are no property-chain rules and no authorization rules." .
+
+bank:Employee a owl:Class .
+bank:BranchManager a owl:Class ; rdfs:subClassOf bank:Employee .
+bank:Representative a owl:Class ; rdfs:subClassOf bank:Employee .
+
+bank:FinancialProduct a owl:Class .
+bank:Deposit a owl:Class ; rdfs:subClassOf bank:FinancialProduct .
+bank:Loan a owl:Class ; rdfs:subClassOf bank:FinancialProduct .
+
+bank:Branch a owl:Class .
+bank:Customer a owl:Class .
+bank:ServiceEvent a owl:Class .
+
+bank:branch a owl:ObjectProperty .
+bank:manager a owl:ObjectProperty .
+bank:representative a owl:ObjectProperty .
+bank:customer a owl:ObjectProperty .
+
+bank:managerId a owl:DatatypeProperty .
+bank:representativeId a owl:DatatypeProperty .
+bank:customerId a owl:DatatypeProperty .
+bank:personId a owl:DatatypeProperty .
+bank:personName a owl:DatatypeProperty .
+bank:branchId a owl:DatatypeProperty .
+bank:branchName a owl:DatatypeProperty .
+bank:customerName a owl:DatatypeProperty .
+bank:depositId a owl:DatatypeProperty .
+bank:loanId a owl:DatatypeProperty .
+bank:balance a owl:DatatypeProperty .
+bank:snapshotDate a owl:DatatypeProperty .
+bank:currency a owl:DatatypeProperty .
+bank:eventId a owl:DatatypeProperty .
+bank:ticketId a owl:DatatypeProperty .
+bank:eventTimeMs a owl:DatatypeProperty .
+bank:status a owl:DatatypeProperty .
+bank:priority a owl:DatatypeProperty .
+

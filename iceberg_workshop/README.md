@@ -4,7 +4,11 @@
 
 **להתחלה: [מדריך ההתקנה והמעבדות בעברית](README_HE.md).**
 
+**מחברות 09–10 ב־`main`: [התקנה והרצה משותפת ב־Windows — Ontop ו־Superset](INSTALL_NOTEBOOKS_09_10_HE.md).**
+
 **חדש — מחברות 07–08:** [מגשי נתונים בנקאיים ללא סינון לפי משתמש](07_cube_bank_data_products_HE.ipynb), ולאחריה [מנהלי סניפים והרשאות גם דרך MCP וצ׳אט](08_cube_branch_permissions_HE.ipynb). שתי מחברות עצמאיות עם לקוחות, פיקדונות, הלוואות, שירות, נציגים ומנהלים; Gradio בעברית, OpenAI מ־`.env`, ומגשים הנאכפים ב־Cube. [התקנה, עדכון מ־Git והרצה](BANK_DATA_PRODUCTS_QUICKSTART_HE.md).
+
+**חדש — מחברת 09 (בענף `main`):** [גרף ידע וירטואלי עם Ontop מעל Doris ו־Iceberg](09_ontop_doris_virtual_graph_HE.ipynb). סמנטיקה ואונטולוגיה מאפס, RDF, מיפויים, SPARQL ו־SQL שנוצר, הסקה ושינוי חי של פיקדון. ברירת המחדל היא מצב לימוד ללא Docker או רשת; המסלול הבסיסי אינו דורש Cube, LLM או Gradio. **הרחבת Gradio אופציונלית** מוסיפה שאלות בעברית דרך OpenAI מעל אותו Ontop חי, עם קטלוג האונטולוגיה, SPARQL, שורות התוצאה ו־SQL לפי בחירה. [התקנה, `.env`, שלושת דגלי ההפעלה וניקוי ב־Windows](ONTOP_DORIS_QUICKSTART_HE.md).
 
 **מטלה 3 — ליגת השירות בבנק:** [דרישות מלאות, ניקוד, הרשאות, בדיקות והגשה ב־Git](ASSIGNMENT_03_BANK_SERVICE_LEAGUE_HE.md). המטלה מחייבת את כל הארכיטקטורה: Kafka, Flink, Iceberg/MinIO, Polaris/PostgreSQL, Doris, Cube, Superset, MCP ו־Gradio/OpenAI. [20 מקרי התחרות המשותפים](assignment_03_bank_service_cases.json). כל מחברות הסדנה כוללות כעת איור ארכיטקטורה רלוונטי; הקוד במחברות הקיימות נשמר.
 
@@ -14,9 +18,9 @@
 
 **חדש — מחברת 5:** [Polaris ושני מנועי שאילתות](05_polaris_multi_engine_HE.ipynb), עם Kafka, Flink ו־Doris מעל קטלוג משותף. [התחלה מהירה והוראות Windows](POLARIS_QUICKSTART_HE.md). הסביבה מבודדת מה־Docker של מחברת 2 ואינה דורשת חשבון ענן.
 
-**חדש — מחברת 6:** [Cube מעל Doris ו־Polaris](06_cube_doris_semantic_layer_HE.ipynb), עם מונחים ארגוניים בעברית, מדדים, SQL, בדיקת רעננות וצ׳אט Gradio בעברית דרך MCP ו־OpenAI, עם מפתח מקובץ `.env` ולשונית קטלוג מדדים. [הוראות מפתח API וממשק השאלות](CUBE_MCP_QUICKSTART_HE.md). משתמשת בבסיס של מחברת 5 ובפרויקט Cube נפרד. [הוראות הרצה ו־kernel](CUBE_DORIS_QUICKSTART_HE.md). מחברות 5–9 תומכות ב־Python 3.12 ומעלה, ללא דרישה לגרסת patch מסוימת.
+**חדש — מחברת 6:** [Cube מעל Doris ו־Polaris](06_cube_doris_semantic_layer_HE.ipynb), עם מונחים ארגוניים בעברית, מדדים, SQL, בדיקת רעננות וצ׳אט Gradio בעברית דרך MCP ו־OpenAI, עם מפתח מקובץ `.env` ולשונית קטלוג מדדים. [הוראות מפתח API וממשק השאלות](CUBE_MCP_QUICKSTART_HE.md). משתמשת בבסיס של מחברת 5 ובפרויקט Cube נפרד. [הוראות הרצה ו־kernel](CUBE_DORIS_QUICKSTART_HE.md). מחברות 5–8 ו־10 תומכות ב־Python 3.12 ומעלה, ללא דרישה לגרסת patch מסוימת.
 
-**חדש — מחברת 9:** [דשבורד Superset מעל Cube](09_superset_cube_dashboard_HE.ipynb). חיבור PostgreSQL SQL API, מדדים עם `MEASURE`, כותרות בעברית ובדיקת נתוני התרשימים מול Cube ו־Doris בשתי אצוות. [הוראות הפעלה וכניסה לדשבורד](SUPERSET_CUBE_QUICKSTART_HE.md).
+**חדש — מחברת 10:** [דשבורד Superset מעל Cube](10_superset_cube_dashboard_HE.ipynb). חיבור PostgreSQL SQL API, מדדים עם `MEASURE`, כותרות בעברית ובדיקת נתוני התרשימים מול Cube ו־Doris בשתי אצוות. [הוראות הפעלה וכניסה לדשבורד](SUPERSET_CUBE_QUICKSTART_HE.md).
 
 **למחברת 3 המעודכנת:** פתחו את [המחברת בשם החדש — v2](03_confluent_kafka_flink_iceberg_v2_HE.ipynb) ופעלו לפי [הוראות Windows ו־Cursor הקצרות](NOTEBOOK03_QUICKSTART_HE.md). שמרו אותה בתוך `iceberg_workshop` והשתמשו בקובץ `.env.confluent` הקיים בלי להחליפו. השם החדש מאפשר לשמור עותק ישן שערכתם; גם הקובץ בשם המקורי עודכן לאותו תוכן. אין צורך לדרוס שינויים מקומיים ב־Git כדי להשתמש בקובץ החדש.
 
@@ -34,6 +38,8 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 ## המחברות
 
+**סדר מעודכן:** Ontop הוא כעת מחברת **09**, ו־Superset הוא מחברת **10**. לאחר עדכון המאגר פתחו את השמות החדשים; דוחות בדיקה היסטוריים שומרים את שמותיהם המקוריים.
+
 | מחברת | נושא | תשתית |
 |---|---|---|
 | [01 — פורמטי קבצים](01_file_formats_HE.ipynb) | CSV, JSON, JSONL, Avro, Parquet ו־ORC; סכמה, קידוד, דחיסה וקריאה סלקטיבית | Python מקומי |
@@ -46,7 +52,8 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 | [06 — Cube ושפה עסקית משותפת](06_cube_doris_semantic_layer_HE.ipynb) | Gradio ו־OpenAI → MCP → Cube → Doris; צ׳אט בעברית, קטלוג מדדים, SQL ובדיקת רעננות | בסיס Polaris ופרויקט Cube נפרד; [מדריך ההפעלה](CUBE_DORIS_QUICKSTART_HE.md) |
 | [07 — מגשי נתונים בנקאיים](07_cube_bank_data_products_HE.ipynb) | שני לקוחות בשני סניפים; שירות עם לקוח ונציג; קטלוג, MCP וצ׳אט ללא סינון עסקי לפי משתמש | שני פרויקטי Docker ייחודיים לריצה, נתוני Iceberg סינתטיים ו־Cube; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
 | [08 — הרשאות מנהלי סניפים](08_cube_branch_permissions_HE.ipynb) | אותן שאלות תחת שני מנהלים; JWT מאומת, מדיניות Cube ובדיקת בקשה לסניף אחר; תרשים השוואת יתרות למפעיל המחברת באמצעות שתי זהויות נפרדות | עצמאית ממחברת 07; התחברות Gradio נפרדת לכל מנהל; [מדריך](BANK_DATA_PRODUCTS_QUICKSTART_HE.md) |
-| [09 — Superset מעל Cube](09_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
+| [09 — Ontop וגרף ידע וירטואלי](09_ontop_doris_virtual_graph_HE.ipynb) | אונטולוגיה, RDF, מיפויים, SPARQL מעל Doris, הסקה ועדכון מקור; 10+3+1 בדיקות; צ׳אט Gradio אופציונלי בעברית | ברירת מחדל ללא שירותים; לחי Docker Linux amd64 ו־JDK 21 או 25; לצ׳אט תלויות נפרדות ו־OpenAI; [מדריך הפעלה](ONTOP_DORIS_QUICKSTART_HE.md) |
+| [10 — Superset מעל Cube](10_superset_cube_dashboard_HE.ipynb) | דשבורד, מדדים סמנטיים ובדיקת נתוני התרשימים בשתי אצוות | Docker; [מדריך הפעלה](SUPERSET_CUBE_QUICKSTART_HE.md) |
 
 ## מה אומת במחברות 1–4
 
@@ -68,6 +75,12 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 מחברת 06 מתחילה כברירת מחדל בהרצה חיה, מאתחלת את שני פרויקטי המעבדה תוך שמירת volumes ובוחרת פורטים פנויים. `RUN_LIVE_CUBE=False` מציג תכנון וחישובים מקומיים בלבד. סעיף 14 מוסיף כלי MCP אמיתיים, צ׳אט Gradio עם מפתח מ־`.env` וקטלוג מדדים שאינו דורש LLM; השירותים נשארים פעילים עד ניקוי ידני. [מדריך MCP ושאלות בעברית](CUBE_MCP_QUICKSTART_HE.md). במסלול החי המחברת בודקת את חיבור MySQL driver של Cube אל Doris בשלוש שאילתות: מדדים כוללים, פילוח לפי עדיפות וסינון לעדיפות גבוהה. כל תוצאה מושווית ל־Python ול־SQL ישיר; אחרי אצווה שנייה נדרש snapshot חדש ואותו מופע Cube, עם קריאה רעננה מפורשת. מונחי המודל בעברית נקראים מ־`/meta`. זוהי בדיקת התאימות של השאילתות המוגדרות במעבדה, ולא טענה למחבר Doris רשמי של Cube. [הוראות והיקף האימות](CUBE_DORIS_QUICKSTART_HE.md).
 
-## אימות החיבור של Superset
+## אימות מחברת 09 — Ontop
 
-[הבדיקה החיה של מחברת 9 עברה ב־12 בדצמבר 2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/48992297267): ארבעת התרשימים השמורים הושוו ל־Cube, ל־Doris ול־Python בשתי אצוות; התוצאה הסופית הייתה 5 אירועים ו־4 פניות ייחודיות. [דוח הראיות](validation/09_superset_cube_dashboard_HE.json) מפרט את השאילתות, התוצאות והיקף הבדיקה.
+[המסלול הבסיסי עבר הרצה מלאה ב־Jupyter ב־17.12.2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886), לפני הוספת הרחבת הצ׳אט: מצב לימוד ב־Windows וב־Linux, והרצה חיה מול Docker/Linux. בהרצה החיה עברו 10 השוואות SPARQL/SQL, 3 בקרות אונטולוגיה ושינוי מקור אחד, כולל ניקוי ממוקד. [סיכום הראיות ההיסטורי — לפני שינוי המספר מ־10 ל־09](validation/10_ontop_doris_virtual_graph_HE.json). הרצת Docker חיה ב־Windows לא נבדקה ב־CI זה.
+
+הרחבת השפה הטבעית מותקנת בנפרד באמצעות `ontop_bank_poc/chat_requirements.txt` ומופעלת רק עם `RUN_LIVE_ONTOP=True`, `ENABLE_NATURAL_LANGUAGE=True` ו־`LAUNCH_GRADIO=True`. המפתח נטען מקומית לפי סדר הקדימויות: משתני תהליך, `iceberg_workshop/.env`, ואז `.env` שבשורש המאגר; הפלט מציג רק מידע בטוח על ההגדרות. ללא מפתח אפשר לעיין בקטלוג שבממשק, אך אין קריאות למודל. הצגת SQL כבויה כברירת מחדל; מסמנים בממשק את אפשרות הצגת SQL כדי לבקש מ־Ontop תרגום אמיתי באמצעות קריאת reformulate נוספת. כשהממשק פעיל, מסיימים עם `CLEANUP_NOW=True` בתא הניקוי. בדיקות OpenAI מדומות ובדיקות Ontop חיות הן ראיות נפרדות; אין לייחס להן קריאה אמיתית למודל. זהו ניסוי localhost, והרשאות Cube ממחברת 08 אינן נאכפות במסלול Ontop.
+
+## אימות מחברת 10 — החיבור של Superset
+
+[הבדיקה החיה של Superset עברה ב־12 בדצמבר 2026](https://github.com/paulavrahami/kafka-python-lesson/actions/runs/48992297267): ארבעת התרשימים השמורים הושוו ל־Cube, ל־Doris ול־Python בשתי אצוות; התוצאה הסופית הייתה 5 אירועים ו־4 פניות ייחודיות. [דוח הראיות ההיסטורי — לפני שינוי המספר מ־09 ל־10](validation/09_superset_cube_dashboard_HE.json) מפרט את השאילתות, התוצאות והיקף הבדיקה.

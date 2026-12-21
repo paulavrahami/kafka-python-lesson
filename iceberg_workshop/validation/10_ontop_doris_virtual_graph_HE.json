@@ -1,0 +1,100 @@
+{
+  "notebook": "10_ontop_doris_virtual_graph_HE.ipynb",
+  "verified_commit": "e39487f60d28228785626cd31d80ac3ea2ebfe1c",
+  "workflow_run": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/49986935886",
+  "date_utc": "2026-12-17",
+  "live_platform": "Ubuntu 24.04 / Docker Linux amd64",
+  "live_python": "3.13.18 (main, Oct 26 2026, 14:20:56) [GCC 13.3.0]",
+  "offline_platforms": [
+    "Ubuntu 24.04 / Python 3.13",
+    "Windows / Python 3.13"
+  ],
+  "notebook_execution_status": "LIVE_NOTEBOOK_VERIFIED",
+  "teaching_code_cells": 23,
+  "total_executed_code_cells_with_ci_parameters_and_cleanup": 25,
+  "status": "LIVE_VIRTUAL_GRAPH_VERIFIED",
+  "baseline_passed": 10,
+  "baseline_total": 10,
+  "inference_controls_passed": 3,
+  "inference_controls_total": 3,
+  "live_source_change": {
+    "status": "PASSED",
+    "source_snapshot_before": 3035369904556142701,
+    "inserted_deposit": {
+      "deposit_id": "D_POC_LIVE",
+      "customer_id": "C001",
+      "balance": "123.45",
+      "snapshot_date": "2026-12-15",
+      "currency": "ILS"
+    },
+    "ontop_restart": false,
+    "rdf_import": false,
+    "source_snapshot_after": 1874243462737911702,
+    "comparison": {
+      "name": "11_live_source_change_without_ontop_restart",
+      "status": "PASSED",
+      "generated_sql_saved": true,
+      "expected": [
+        {
+          "branch_id": "101",
+          "snapshot_date": "2026-12-15",
+          "currency": "ILS",
+          "deposit_count": 3,
+          "total_deposits": "20123.45"
+        },
+        {
+          "branch_id": "202",
+          "snapshot_date": "2026-12-15",
+          "currency": "ILS",
+          "deposit_count": 2,
+          "total_deposits": "40000.00"
+        }
+      ],
+      "sql": [
+        {
+          "branch_id": "101",
+          "snapshot_date": "2026-12-15",
+          "currency": "ILS",
+          "deposit_count": 3,
+          "total_deposits": "20123.45"
+        },
+        {
+          "branch_id": "202",
+          "snapshot_date": "2026-12-15",
+          "currency": "ILS",
+          "deposit_count": 2,
+          "total_deposits": "40000.00"
+        }
+      ],
+      "sparql": [
+        {
+          "branch_id": "101",
+          "snapshot_date": "2026-12-15",
+          "currency": "ILS",
+          "deposit_count": 3,
+          "total_deposits": "20123.45"
+        },
+        {
+          "branch_id": "202",
+          "snapshot_date": "2026-12-15",
+          "currency": "ILS",
+          "deposit_count": 2,
+          "total_deposits": "40000.00"
+        }
+      ]
+    }
+  },
+  "cleanup": {
+    "status": "LIVE_CLEANED_UP",
+    "cleanup_errors": [],
+    "cleanup_warnings": [],
+    "closed": true,
+    "private_runtime_removed": true,
+    "volumes_deleted": false
+  },
+  "limits": [
+    "Live Docker execution was tested on Linux; Windows was tested in offline mode.",
+    "The demonstration uses synthetic data, six tables and the verified metadata plus Doris string-cast adapter.",
+    "No Cube, LLM, RDF materialization or branch-manager row-level authorization was used."
+  ]
+}

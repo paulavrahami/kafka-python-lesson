@@ -1,0 +1,148 @@
+{
+  "notebook": "09_ontop_doris_virtual_graph_HE.ipynb",
+  "evidence_notebook_before_renumbering": "10_ontop_doris_virtual_graph_HE.ipynb",
+  "date": "2026-12-17",
+  "host_java": {
+    "accepted_matching_majors": [
+      21,
+      25
+    ],
+    "tested_oracle_build": "25.0.1+8-LTS-27",
+    "adapter_release": 11,
+    "class_file_version": 55
+  },
+  "ontop_container": {
+    "image": "ontop/ontop:5.5.0",
+    "java": "Temurin 11.0.30+7",
+    "unchanged": true
+  },
+  "linux": {
+    "status": "LIVE_VIRTUAL_GRAPH_VERIFIED",
+    "source_commit": "58d42e0397c194f1a3f941e5d9c9b0ea6e974c42",
+    "ci_job": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50021110053/job/154194554591",
+    "baseline_cases_passed": 10,
+    "inference_controls_passed": 3,
+    "live_changes_passed": 1,
+    "jdbc_relations": 6,
+    "gradio_http_cases": 3,
+    "gradio_source": "real Ontop -> Doris -> Iceberg",
+    "model_transport": "mocked planner and summary",
+    "cleanup": "LIVE_CLEANED_UP"
+  },
+  "linux_regression": {
+    "status": "PASSED",
+    "host_jdk_majors": [
+      21,
+      25
+    ],
+    "source_commit": "e421faf436a75be5ad3bf2be384584ad68e2fcbe",
+    "ci_run": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50022797426"
+  },
+  "windows": {
+    "status": "HOST_JAVA_SMOKE_PASSED",
+    "source_commit": "e421faf436a75be5ad3bf2be384584ad68e2fcbe",
+    "ci_job": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50022797426/job/154204780464",
+    "checks": [
+      "verified jar/source hashes",
+      "real adapter compilation",
+      "real Guice smoke",
+      "Java 11 bytecode",
+      "JDBC source-launcher expected usage gate"
+    ],
+    "docker_exercised": false,
+    "database_connection": false,
+    "full_notebook_exercised": false
+  },
+  "openai_api_exercised": false,
+  "renumbered_revision": {
+    "commit": "ab26132dec4b7deb46efafa81bf20521162b8f8a",
+    "status": "PASSED",
+    "ontop_ci": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50024089029",
+    "superset_ci": "https://github.com/paulavrahami/kafka-python-lesson/actions/runs/50024089022",
+    "notebooks": {
+      "09": "09_ontop_doris_virtual_graph_HE.ipynb",
+      "10": "10_superset_cube_dashboard_HE.ipynb"
+    },
+    "ontop_jobs": {
+      "live_oracle25": {
+        "job_id": 154205113309,
+        "status": "LIVE_NOTEBOOK_VERIFIED",
+        "java": "25.0.1+8-LTS-27",
+        "javac": "25.0.1"
+      },
+      "live_temurin21": {
+        "job_id": 154205113558,
+        "status": "LIVE_NOTEBOOK_VERIFIED",
+        "java": "21.0.13.1",
+        "javac": "21.0.13.1"
+      },
+      "windows_oracle25": {
+        "job_id": 154209750756,
+        "status": "HOST_JAVA_SMOKE_PASSED",
+        "java": "25.0.1+8-LTS-27",
+        "scope": "native host Java checks; no Docker, database or full live notebook"
+      },
+      "offline_jupyter": {
+        "ubuntu_job_id": 154205112927,
+        "windows_job_id": 154205113440,
+        "status": "PASSED",
+        "executed_code_cells_including_ci": 27
+      },
+      "gradio_fixture_checks": {
+        "ubuntu_job_id": 154205113510,
+        "windows_job_id": 154205113680,
+        "status": "PASSED",
+        "tests_per_os": 62,
+        "subtests_per_os": 73,
+        "fixture_http_cases_per_os": 1
+      }
+    },
+    "live_results_per_linux_jdk": {
+      "executed_code_cells_including_ci": 28,
+      "teaching_code_cells": 25,
+      "baseline_comparisons": {
+        "passed": 10,
+        "total": 10
+      },
+      "inference_controls": {
+        "passed": 3,
+        "total": 3
+      },
+      "live_source_changes": {
+        "passed": 1,
+        "total": 1
+      },
+      "jdbc_relations_exported": 6,
+      "gradio_http_cases": 3,
+      "gradio_data_source": "real Ontop -> Doris -> Iceberg",
+      "model_transport": "mocked planner and summary responses",
+      "openai_api_exercised": false,
+      "ontop_container_java": "Temurin 11.0.30+7",
+      "cleanup": "LIVE_CLEANED_UP"
+    },
+    "superset": {
+      "job_id": 154204696409,
+      "status": "LIVE_SUPERSET_CUBE_INTEGRATION_VERIFIED",
+      "saved_charts_verified": 4,
+      "data_batches": 2,
+      "comparison_sources": [
+        "Superset chart-data API",
+        "Cube REST",
+        "Doris SQL",
+        "independent Python"
+      ],
+      "event_counts": [
+        2,
+        5
+      ],
+      "distinct_ticket_counts": [
+        2,
+        4
+      ],
+      "same_cube_process_freshness_verified": true,
+      "invalid_sql_password_rejected": true,
+      "cleanup": "PASSED"
+    }
+  },
+  "status": "JAVA25_AND_NOTEBOOK_RENUMBERING_VERIFIED"
+}

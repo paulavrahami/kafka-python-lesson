@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1953" height="1147" viewBox="0 0 1953 1147" role="img" aria-labelledby="title description">
+  <title id="title">Notebook 10 — Superset and Cube over the existing Iceberg lakehouse</title>
+  <desc id="description">Kafka sends events to Flink. Flink commits metadata through Polaris and writes Iceberg files to MinIO. Superset queries Cube's PostgreSQL SQL API. Cube uses the MySQL protocol to query Doris. Doris resolves table metadata through Polaris and reads files directly from MinIO. Dashed arrows are catalog calls; solid arrows are event, query or file access.</desc>
+  <defs>
+    <marker id="greenArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 z" fill="#128c7e"/></marker>
+    <marker id="blueArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 z" fill="#2b6cb0"/></marker>
+    <marker id="grayArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 z" fill="#536579"/></marker>
+  </defs>
+  <rect width="1953" height="1147" fill="#ffffff"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="38" y="45" fill="#193451" font-size="34" font-weight="bold">SUPERSET OVER CUBE AND THE ICEBERG LAKEHOUSE</text>
+    <text x="38" y="96" fill="#536579" font-size="23">Notebook 10  |  Superset + Cube + the existing Iceberg lakehouse</text>
+    <g fill="#f7fafc" stroke-width="3.5">
+      <rect x="116" y="183" width="459" height="168" rx="16" stroke="#128c7e"/>
+      <rect x="116" y="474" width="459" height="168" rx="16" stroke="#128c7e"/>
+      <rect x="301" y="871" width="459" height="170" rx="16" stroke="#536579"/>
+      <rect x="1231" y="145" width="459" height="169" rx="16" stroke="#2b6cb0"/>
+      <rect x="1231" y="397" width="459" height="169" rx="16" stroke="#2b6cb0"/>
+      <rect x="1231" y="650" width="459" height="168" rx="16" stroke="#2b6cb0"/>
+      <rect x="977" y="967" width="598" height="169" rx="16" stroke="#128c7e"/>
+    </g>
+    <g fill="none" stroke-width="3.5" stroke-linecap="round">
+      <path d="M 346 351 L 346 470" stroke="#128c7e" marker-end="url(#greenArrow)"/>
+      <path d="M 346 643 L 466 867" stroke="#536579" stroke-dasharray="12 6" marker-end="url(#grayArrow)"/>
+      <path d="M 575 606 L 1035 985" stroke="#128c7e" marker-end="url(#greenArrow)"/>
+      <path d="M 1460 314 L 1460 392" stroke="#2b6cb0" marker-end="url(#blueArrow)"/>
+      <path d="M 1460 566 L 1460 645" stroke="#2b6cb0" marker-end="url(#blueArrow)"/>
+      <path d="M 1231 773 L 766 923" stroke="#536579" stroke-dasharray="12 6" marker-end="url(#grayArrow)"/>
+      <path d="M 1460 818 L 1389 959" stroke="#2b6cb0" marker-end="url(#blueArrow)"/>
+    </g>
+    <g text-anchor="middle" fill="#193451" font-size="28" font-weight="bold">
+      <text x="345.5" y="253">Kafka</text>
+      <text x="345.5" y="545">Flink</text>
+      <text x="530.5" y="941">Apache Polaris</text>
+      <text x="1460.5" y="215">Apache Superset</text>
+      <text x="1460.5" y="467">Cube Core</text>
+      <text x="1460.5" y="720">Apache Doris</text>
+      <text x="1276" y="1036">MinIO</text>
+    </g>
+    <g text-anchor="middle" fill="#536579" font-size="20">
+      <text x="345.5" y="301">Source events</text>
+      <text x="345.5" y="591">Validate, normalize, write</text>
+      <text x="530.5" y="989">Catalog and Iceberg metadata</text>
+      <text x="1460.5" y="262">Dashboard and chart queries</text>
+      <text x="1460.5" y="515">Measures and business vocabulary</text>
+      <text x="1460.5" y="767">SQL over the external Iceberg table</text>
+      <text x="1276" y="1085">Iceberg metadata and Parquet files</text>
+    </g>
+    <g font-size="20">
+      <text x="388" y="419" fill="#128c7e">Consume</text>
+      <text x="1151" y="361" fill="#2b6cb0">PostgreSQL SQL API</text>
+      <text x="1201" y="614" fill="#2b6cb0">MySQL protocol</text>
+      <rect x="208" y="746" width="190" height="28" fill="#ffffff"/>
+      <text x="214" y="768" fill="#536579">Catalog / commit</text>
+      <rect x="685" y="746" width="195" height="28" fill="#ffffff"/>
+      <text x="691" y="767" fill="#128c7e">Write files directly</text>
+      <rect x="905" y="797" width="253" height="28" fill="#ffffff"/>
+      <text x="911" y="818" fill="#536579">Resolve table metadata</text>
+      <text x="1516" y="899" fill="#2b6cb0">Read files directly</text>
+      <text x="38" y="1105" fill="#536579">Dashed: catalog calls   Solid: event, query or file access</text>
+    </g>
+  </g>
+</svg>

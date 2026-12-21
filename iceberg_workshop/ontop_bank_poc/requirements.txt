@@ -1,0 +1,3 @@
+# The base SPARQL lesson uses standard-library lab helpers and Jupyter only.
+# For the optional Hebrew Gradio/OpenAI interface, install chat_requirements.txt.
+-r ../polaris_stack/requirements.txt
